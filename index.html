@@ -34,6 +34,17 @@
         body.role-view .btn-edit,
         body.role-view .btn-del,
         body.role-view .btn-lab { display: none !important; }
+        /* ปุ่มหลักแผงแอดมิน — การ์ดพรีเมียม ขนาดเท่ากัน */
+        .admin-act {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: .4rem; width: 100%; min-height: 86px;
+            background: #fff; border-radius: 1rem; padding: .85rem .6rem;
+            font-size: 1rem; font-weight: 600; text-align: center; line-height: 1.2;
+            box-shadow: 0 1px 2px rgba(15,23,42,.06); transition: all .2s ease; cursor: pointer;
+        }
+        .admin-act:hover { box-shadow: 0 12px 22px rgba(15,23,42,.12); transform: translateY(-2px); }
+        .admin-act:active { transform: translateY(0); }
+        .admin-act span { overflow-wrap: anywhere; }
         /* ข้อความยาว/ตัวเลือกยาวไม่ดันจอ */
         label, span, p, h1, h2, h3 { overflow-wrap: break-word; word-break: break-word; }
         /* ช่องกรอกและดรอปดาวน์ไม่ล้นกรอบ */
@@ -226,38 +237,36 @@
                     </h2>
                     <p class="text-slate-600 mt-1 text-lg">ภาพรวมการสอบสวนการระบาดและข้อมูลผู้สัมผัส</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-3">
-                    <button class="nav-btn bg-white border border-purple-300 text-purple-700 px-5 py-2.5 rounded-lg text-lg font-medium hover:bg-purple-50 flex items-center transition-all shadow-sm" data-target="view-builder">
-                        <i data-feather="edit-3" class="w-5 h-5 mr-2"></i> จัดการแบบสอบถาม
-                    </button>
-                    <button id="btn-report" class="bg-white border border-emerald-300 text-emerald-700 px-5 py-2.5 rounded-lg text-lg font-medium hover:bg-emerald-50 flex items-center transition-all shadow-sm">
-                        <i data-feather="file-text" class="w-5 h-5 mr-2"></i> รายงานสรุป (A4 แนวนอน)
-                    </button>
-                    <button id="btn-export-csv" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-lg text-lg font-medium hover:bg-slate-50 hover:text-slate-900 flex items-center transition-all shadow-sm">
-                        <i data-feather="download-cloud" class="w-5 h-5 mr-2 text-blue-600"></i> ส่งออก CSV
-                    </button>
-                    <button id="btn-logout" class="bg-white border border-rose-200 text-rose-600 px-5 py-2.5 rounded-lg text-lg font-medium hover:bg-rose-50 flex items-center transition-all shadow-sm">
-                        <i data-feather="log-out" class="w-5 h-5 mr-2"></i> ออกจากระบบ
-                    </button>
-                </div>
             </div>
 
-            <!-- แถบเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) -->
-            <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <div class="flex items-center gap-2">
-                    <i data-feather="layers" class="w-5 h-5 text-indigo-600"></i>
-                    <span class="font-semibold text-slate-700">เหตุการณ์สอบสวน:</span>
-                    <select id="admin-event-select" class="text-base rounded-lg border border-slate-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer min-w-[220px]"></select>
-                </div>
-                <span id="active-event-badge" class="text-sm"></span>
-            </div>
-
-            <!-- ปุ่มรวมการจัดการ -->
-            <div>
-                <button id="btn-manage-toggle" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-lg text-lg font-medium hover:bg-slate-50 flex items-center transition-all shadow-sm">
-                    <i data-feather="settings" class="w-5 h-5 mr-2 text-slate-500"></i> การจัดการ
-                    <i data-feather="chevron-down" id="manage-caret" class="w-5 h-5 ml-2 text-slate-400 transition-transform"></i>
+            <!-- แถบปุ่มหลัก (พรีเมียม ขนาดเท่ากัน) — การจัดการอยู่บนสุด -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <button id="btn-manage-toggle" class="admin-act group border-2 border-slate-300 text-slate-700 hover:border-slate-500">
+                    <i data-feather="settings" class="w-6 h-6 text-slate-500 group-hover:text-slate-700"></i>
+                    <span class="flex items-center gap-1">การจัดการ <i data-feather="chevron-down" id="manage-caret" class="w-4 h-4 transition-transform"></i></span>
                 </button>
+                <button class="nav-btn admin-act group border-2 border-purple-200 text-purple-700 hover:border-purple-400" data-target="view-builder">
+                    <i data-feather="edit-3" class="w-6 h-6"></i><span>จัดการแบบสอบถาม</span>
+                </button>
+                <button id="btn-report" class="admin-act group border-2 border-emerald-200 text-emerald-700 hover:border-emerald-400">
+                    <i data-feather="file-text" class="w-6 h-6"></i><span>รายงานสรุป A4</span>
+                </button>
+                <button id="btn-export-csv" class="admin-act group border-2 border-sky-200 text-sky-700 hover:border-sky-400">
+                    <i data-feather="download-cloud" class="w-6 h-6"></i><span>ส่งออก CSV</span>
+                </button>
+                <button id="btn-logout" class="admin-act group border-2 border-rose-200 text-rose-600 hover:border-rose-400">
+                    <i data-feather="log-out" class="w-6 h-6"></i><span>ออกจากระบบ</span>
+                </button>
+            </div>
+
+            <!-- แถบเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) — เด่น/ใหญ่ -->
+            <div class="rounded-2xl border-2 border-indigo-300 shadow-md p-5 flex flex-wrap items-center gap-x-5 gap-y-3 bg-gradient-to-r from-indigo-50 via-white to-white">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-indigo-600 text-white shadow-sm flex-shrink-0"><i data-feather="layers" class="w-6 h-6"></i></span>
+                    <span class="font-bold text-slate-800 text-xl">เหตุการณ์สอบสวน</span>
+                    <select id="admin-event-select" class="text-lg font-semibold rounded-xl border-2 border-indigo-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer min-w-[280px] shadow-sm"></select>
+                </div>
+                <span id="active-event-badge" class="text-base"></span>
             </div>
 
             <div id="manage-panel" class="space-y-8" hidden>

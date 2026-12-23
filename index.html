@@ -187,7 +187,6 @@
         <!-- ================= HOME VIEW ================= -->
         <div id="view-home" class="view-section fade-in space-y-10">
             <div class="text-center space-y-5 max-w-3xl mx-auto">
-                <div id="home-logos" class="flex items-end justify-center gap-5 sm:gap-8 flex-wrap mb-2" hidden></div>
                 <h1 class="text-4xl font-extrabold text-slate-900 drop-shadow-sm pb-1">ระบบสอบสวนการระบาดทางระบาดวิทยา</h1>
                 <div class="flex flex-col items-center gap-3">
                     <img id="ipc-logo" alt="โลโก้กลุ่มงาน IPC" class="h-20 w-auto" style="display:none">
@@ -1087,48 +1086,6 @@
                     ipc.onerror = function () { this.style.display = 'none'; };
                 }
             }
-            try { renderHomeLogos(); } catch (e) {}
-        }
-        // แสดงโลโก้ 3 อันบนหน้าแรก (ดึงจากแท็บ logo-name — ใช้ที่แอดมินเลือกไว้ในรายงานก่อน ไม่งั้นใช้ 3 อันแรกที่มีลิงก์)
-        let _homeLogoSig = null;
-        function renderHomeLogos() {
-            const box = document.getElementById('home-logos');
-            if (!box) return;
-            const withLink = (logoList || []).filter(x => x && x.link);
-            // 1) เอาเฉพาะแถวที่เป็นโลโก้องค์กร (code = "logo") ก่อน
-            let chosen = withLink.filter(x => String(x.code || '').toLowerCase() === 'logo');
-            // 2) ถ้าไม่มี ใช้ที่แอดมินเลือกไว้ในรายงาน
-            if (!chosen.length) {
-                try {
-                    const sel = (getRepMeta().logos) || [];
-                    if (sel.length) chosen = withLink.filter(x => sel.indexOf(x.code) >= 0 || sel.indexOf(x.name) >= 0);
-                } catch (e) {}
-            }
-            // 3) สุดท้ายค่อยใช้ 3 อันแรกที่มีลิงก์
-            if (!chosen.length) chosen = withLink;
-            chosen = chosen.slice(0, 3);
-            // ไม่ re-render ถ้าชุดโลโก้เดิม (กันรูปกระพริบ/เด้งตอนรีเฟรชข้อมูล)
-            const sig = chosen.map(e => (e.link || '') + '|' + (e.name || '')).join('§');
-            if (sig === _homeLogoSig && box.childElementCount) return;
-            _homeLogoSig = sig;
-            if (!chosen.length) { box.hidden = true; box.innerHTML = ''; return; }
-            box.hidden = false;
-            box.style.minHeight = '112px';   // จองพื้นที่กันเนื้อหาเด้งตอนรูปโหลด
-            box.innerHTML = chosen.map(e => {
-                const id = (String(e.link || '').match(/\/d\/([-\w]{20,})/) || String(e.link || '').match(/[?&]id=([-\w]{20,})/) || [])[1] || '';
-                const primary = repImgUrl(e.link);
-                const fb = id ? ('https://drive.google.com/uc?export=view&id=' + id) : '';
-                return `
-                <div data-logo-tile class="flex flex-col items-center gap-1.5">
-                    <div class="bg-white rounded-2xl border border-blue-100 shadow-[0_6px_18px_rgba(37,99,235,0.15)] p-3 flex items-center justify-center" style="width:96px;height:96px">
-                        <img src="${escAttr(primary)}" data-fb="${escAttr(fb)}" alt="${escAttr(e.name || 'โลโก้')}" referrerpolicy="no-referrer" loading="eager"
-                            class="max-h-full max-w-full object-contain opacity-0 transition-opacity duration-500"
-                            onload="this.style.opacity=1"
-                            onerror="if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb;}else{var t=this.closest('[data-logo-tile]'); if(t) t.style.display='none';}">
-                    </div>
-                    ${e.name ? `<span class="text-xs text-slate-500 max-w-[120px] leading-tight">${escHtml(e.name)}</span>` : ''}
-                </div>`;
-            }).join('');
         }
 
         // id กันชนแม้บันทึกในมิลลิวินาทีเดียวกัน

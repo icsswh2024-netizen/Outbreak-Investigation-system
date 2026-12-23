@@ -12,7 +12,8 @@
 var SHEET_DATA = 'ข้อมูลแบบสอบถาม';
 var SHEET_SCHEMA = 'การจัดการแบบสอบถาม';      // เก็บ JSON สำรอง (A2)
 var SHEET_STRUCT = 'โครงสร้างแบบสอบถาม';      // ตารางแก้ไขคำถามแบบมือ (source of truth)
-var META_COLS = ['เวลาบันทึก', 'id', 'ประเภท', 'ชื่อ-สกุล', 'HN', 'กลุ่ม/ตำแหน่ง', 'สถานะ'];
+var META_COLS = ['เวลาบันทึก', 'id', 'ประเภท', 'ชื่อ-สกุล', 'HN', 'กลุ่ม/ตำแหน่ง', 'สถานะ', 'เหตุการณ์'];
+var SHEET_EVENTS = 'เหตุการณ์';   // ทะเบียนเหตุการณ์สอบสวน (แยกข้อมูลตามเหตุการณ์/หน่วย)
 // คอลัมน์ผลตรวจทางห้องปฏิบัติการ (แอดมินบันทึกรายคน) — วางก่อน _JSON
 var LAB_COLS = [['cxr', 'Chest X-ray'], ['afb', 'Sputum AFB'], ['tst', 'TST'], ['lab', 'LAB'], ['igra', 'IGRA']];
 
@@ -26,7 +27,7 @@ var SPREADSHEET_ID = '1-vvdG18uzzn9EQgSAnQ1G4aCLdUvNIQA6deWZrk92EI';
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'load';
   var out;
-  if (action === 'load') out = { schema: readSchema(), records: readRecords(), settings: readSettings(), roster: readRoster(), logo: readLogo(), labOptions: readLabOptions(), accounts: readAccounts() };
+  if (action === 'load') out = { schema: readSchema(), records: readRecords(), settings: readSettings(), roster: readRoster(), logo: readLogo(), labOptions: readLabOptions(), accounts: readAccounts(), events: readEvents() };
   else out = { error: 'unknown action' };
 
   // รองรับ JSONP (เรียกจากเว็บสถิตข้ามโดเมนได้ ผ่าน callback)
@@ -48,6 +49,7 @@ function doPost(e) {
     if (body.action === 'saveSchema') { writeSchema(body.schema); return json({ ok: true }); }
     if (body.action === 'delete') { deleteRecord(body.id); return json({ ok: true }); }
     if (body.action === 'saveSettings') { writeSettings(body.settings); return json({ ok: true }); }
+    if (body.action === 'saveEvents') { writeEvents(body.events); return json({ ok: true }); }
     return json({ error: 'unknown action' });
   } catch (err) {
     return json({ error: String(err) });
@@ -208,6 +210,81 @@ function writeReportNoteTab(obj) {
   sh.setFrozenRows(1);
 }
 
+/* ---------------- EVENTS (เหตุการณ์สอบสวน — แยกข้อมูลตามหน่วย) ---------------- */
+// อ่านทะเบียนเหตุการณ์ จากแท็บ "เหตุการณ์" (สร้างพร้อม seed "ห้องผ่าตัด" ถ้ายังไม่มี)
+// คืน [{ name, place, start, status }]
+function readEvents() {
+  var sh = ss().getSheetByName(SHEET_EVENTS);
+  if (!sh) {
+    sh = ss().insertSheet(SHEET_EVENTS);
+    sh.getRange(1, 1, 1, 4).setValues([['ชื่อเหตุการณ์', 'หน่วยงาน/สถานที่', 'วันที่เริ่ม', 'สถานะ (เปิด/ปิด)']]).setFontWeight('bold');
+    sh.getRange(2, 1, 1, 4).setValues([['ห้องผ่าตัด', 'ห้องผ่าตัด', '', 'เปิด']]);
+    sh.setColumnWidth(1, 240); sh.setColumnWidth(2, 200);
+    sh.setFrozenRows(1);
+  }
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, 4).getValues();
+  var out = [];
+  vals.forEach(function (r) {
+    var nm = String(r[0] == null ? '' : r[0]).trim();
+    if (!nm) return;
+    out.push({ name: nm, place: String(r[1] || '').trim(), start: String(r[2] || '').trim(), status: String(r[3] || 'เปิด').trim() || 'เปิด' });
+  });
+  return out;
+}
+// เขียนทับทะเบียนเหตุการณ์ทั้งหมด (จากหน้าแอดมิน)
+function writeEvents(events) {
+  var sh = ss().getSheetByName(SHEET_EVENTS) || ss().insertSheet(SHEET_EVENTS);
+  sh.clearContents();
+  sh.getRange(1, 1, 1, 4).setValues([['ชื่อเหตุการณ์', 'หน่วยงาน/สถานที่', 'วันที่เริ่ม', 'สถานะ (เปิด/ปิด)']]).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  var list = (events && events.length) ? events : [{ name: 'ห้องผ่าตัด', place: 'ห้องผ่าตัด', start: '', status: 'เปิด' }];
+  var rows = list.map(function (e) { return [String(e.name || '').trim(), String(e.place || '').trim(), String(e.start || '').trim(), String(e.status || 'เปิด').trim() || 'เปิด']; })
+    .filter(function (r) { return r[0]; });
+  if (rows.length) sh.getRange(2, 1, rows.length, 4).setValues(rows);
+}
+
+// Backfill: เติมแท็ก "เหตุการณ์" ให้เรคคอร์ดเก่าที่ยังไม่มี (ค่าเริ่มต้น "ห้องผ่าตัด")
+// รันครั้งเดียวจากเมนู/เอดิเตอร์ หลังอัปโค้ดใหม่ — ของเก่าจะเข้าเหตุการณ์ "ห้องผ่าตัด"
+function backfillEvent(name) {
+  name = name || 'ห้องผ่าตัด';
+  var ui = null; try { ui = SpreadsheetApp.getUi(); } catch (e) {}
+  var schema = readSchema() || { staff: { sections: [] }, patient: { sections: [] } };
+  var cols = fieldLabels(schema);
+  var sh = getSheet(SHEET_DATA);
+  ensureHeader(sh, cols); // ให้มีคอลัมน์ "เหตุการณ์" + สร้างแถวใหม่จาก _JSON
+  var last = sh.getLastRow(), lastCol = sh.getLastColumn();
+  var changed = 0;
+  if (last >= 2) {
+    var header = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+    var jsonIdx = -1, evIdx = -1;
+    for (var i = 0; i < header.length; i++) {
+      var h = String(header[i] == null ? '' : header[i]).replace(/\s+/g, '');
+      if (h === '_JSON') jsonIdx = i;
+      if (String(header[i]).trim() === 'เหตุการณ์') evIdx = i;
+    }
+    if (jsonIdx >= 0) {
+      var block = sh.getRange(2, 1, last - 1, lastCol).getValues();
+      for (var r = 0; r < block.length; r++) {
+        var js = block[r][jsonIdx];
+        if (!js) continue;
+        var o; try { o = JSON.parse(js); } catch (e2) { continue; }
+        if (!o.event) { o.event = name; block[r][jsonIdx] = JSON.stringify(o); if (evIdx >= 0) block[r][evIdx] = name; changed++; }
+      }
+      sh.getRange(2, 1, block.length, lastCol).setValues(block);
+    }
+  }
+  // ให้แน่ใจว่าเหตุการณ์นี้มีในทะเบียน
+  var evs = readEvents();
+  if (!evs.some(function (e) { return e.name === name; })) { evs.unshift({ name: name, place: name, start: '', status: 'เปิด' }); writeEvents(evs); }
+  // ตั้งเป็น "เหตุการณ์ที่เปิดรับข้อมูล" ถ้ายังไม่เคยตั้ง (ข้อมูลใหม่จะถูกแท็กเข้าเหตุการณ์นี้)
+  var st = readSettings();
+  if (!st.activeEvent) { st.activeEvent = name; writeSettings(st); }
+  if (ui) ui.alert('Backfill เสร็จ: เติมเหตุการณ์ "' + name + '" ให้เรคคอร์ดเก่า ' + changed + ' รายการ\nและตั้งเป็นเหตุการณ์ที่เปิดรับข้อมูลใหม่แล้ว');
+  return changed;
+}
+
 /* ---------------- RECORDS (แท็บข้อมูลแบบสอบถาม) ---------------- */
 
 // รวมคอลัมน์คำถามจากทั้งแบบเจ้าหน้าที่และผู้ป่วย (ไม่ซ้ำ id)
@@ -261,7 +338,8 @@ function buildDataRow(rec, cols, ts) {
     rec.name || '',
     rec.hn || '',
     rec.group || '',
-    rec.status || ''
+    rec.status || '',
+    rec.event || ''
   ];
   cols.forEach(function (c) { row.push(flatten(ans[c.id])); });
   var labs = (rec.labs && typeof rec.labs === 'object') ? rec.labs : {};

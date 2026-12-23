@@ -242,6 +242,16 @@
                 </div>
             </div>
 
+            <!-- แถบเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) -->
+            <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div class="flex items-center gap-2">
+                    <i data-feather="layers" class="w-5 h-5 text-indigo-600"></i>
+                    <span class="font-semibold text-slate-700">เหตุการณ์สอบสวน:</span>
+                    <select id="admin-event-select" class="text-base rounded-lg border border-slate-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer min-w-[220px]"></select>
+                </div>
+                <span id="active-event-badge" class="text-sm"></span>
+            </div>
+
             <!-- ปุ่มรวมการจัดการ -->
             <div>
                 <button id="btn-manage-toggle" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-lg text-lg font-medium hover:bg-slate-50 flex items-center transition-all shadow-sm">
@@ -251,6 +261,17 @@
             </div>
 
             <div id="manage-panel" class="space-y-8" hidden>
+            <!-- จัดการเหตุการณ์สอบสวน -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                <h3 class="text-lg font-semibold text-slate-800 flex items-center"><i data-feather="layers" class="w-5 h-5 mr-2 text-indigo-500"></i> จัดการเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย)</h3>
+                <p class="text-sm text-slate-400">แต่ละเหตุการณ์คือการสอบสวน 1 ครั้ง (เช่น "ห้องผ่าตัด", "ICU ธ.ค.69") · ข้อมูลใหม่ที่ผู้ตอบส่งเข้ามาจะถูกแท็กเข้า "เหตุการณ์ที่เปิดรับข้อมูล"</p>
+                <div id="event-manage-list" class="space-y-2"></div>
+                <div class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-100">
+                    <div><label class="text-sm text-slate-500">เพิ่มเหตุการณ์ใหม่ (ชื่อ)</label><input id="new-event-name" class="block w-56 text-base rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="เช่น ICU ธ.ค.69"></div>
+                    <div><label class="text-sm text-slate-500">หน่วยงาน/สถานที่</label><input id="new-event-place" class="block w-48 text-base rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="(ไม่บังคับ)"></div>
+                    <button id="btn-add-event" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-base font-semibold flex items-center transition-all shadow-sm"><i data-feather="plus" class="w-4 h-4 mr-1"></i> เพิ่ม</button>
+                </div>
+            </div>
             <!-- ตั้งค่าการแสดงเมนู -->
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <h3 class="text-lg font-semibold text-slate-800 flex items-center mb-3"><i data-feather="eye-off" class="w-5 h-5 mr-2 text-purple-500"></i> จัดการเมนู (เลือกซ่อน/แสดง)</h3>
@@ -695,6 +716,11 @@
                 accounts = data.accounts;
                 try { localStorage.setItem('oi-accounts', JSON.stringify(accounts)); } catch (e) {}
             }
+            // ทะเบียนเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) จากแท็บ "เหตุการณ์"
+            if (data && Array.isArray(data.events)) {
+                events = data.events;
+                try { localStorage.setItem('oi-events', JSON.stringify(events)); } catch (e) {}
+            }
             // แท็บ "การจัดการแบบสอบถาม": มีบนชีต -> ใช้; ยังว่าง -> เติม schema ปัจจุบันขึ้นไป
             if (data && data.schema) {
                 schema = data.schema;
@@ -733,7 +759,13 @@
                     try { localStorage.setItem('oi-repmeta', JSON.stringify(data.settings.reportMeta)); } catch (e) {}
                     if (typeof renderRepMetaForm === 'function' && !document.getElementById('view-admin').classList.contains('hidden') && !commentModalOpen()) renderRepMetaForm();
                 }
+                // เหตุการณ์ที่กำลังเปิดรับข้อมูลใหม่ (ข้อมูลที่ผู้ตอบส่งมาจะถูกแท็กด้วยค่านี้)
+                if (typeof data.settings.activeEvent === 'string') {
+                    activeEvent = data.settings.activeEvent;
+                    try { localStorage.setItem('oi-active-event', activeEvent); } catch (e) {}
+                }
             }
+            if (typeof renderEventControls === 'function') { try { renderEventControls(); } catch (e) {} }
             renderForm('staff'); renderForm('patient');
             if (!document.getElementById('view-admin').classList.contains('hidden')) renderAdminTable();
         }
@@ -749,6 +781,10 @@
         function serverSaveSettings(obj) {
             if (!USE_SERVER) return;
             fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveSettings', settings: obj }) }).catch(() => {});
+        }
+        function serverSaveEvents(evs) {
+            if (!USE_SERVER) return;
+            fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveEvents', events: evs }) }).catch(() => {});
         }
 
         /* ============================================================
@@ -990,6 +1026,16 @@
         // ทะเบียนเจ้าหน้าที่ปฏิบัติงานจริง [{prefix,name,position,unit}]
         let roster = [];
         try { const rr = localStorage.getItem('oi-roster'); if (rr) roster = JSON.parse(rr); } catch (e) {}
+        // ===== เหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) =====
+        let events = [];                 // [{name, place, start, status}]
+        try { const ev = localStorage.getItem('oi-events'); if (ev) events = JSON.parse(ev); } catch (e) {}
+        let activeEvent = '';            // เหตุการณ์ที่เปิดรับข้อมูลใหม่ (แท็กให้เรคคอร์ดใหม่)
+        try { activeEvent = localStorage.getItem('oi-active-event') || ''; } catch (e) {}
+        const EVENT_ALL = '__ALL__';
+        let selectedEvent = EVENT_ALL;   // ขอบเขตที่แอดมินกำลังดู (ALL = รวมทุกเหตุการณ์)
+        try { const se = localStorage.getItem('oi-selected-event'); if (se) selectedEvent = se; } catch (e) {}
+        function inSelectedEvent(r) { return selectedEvent === EVENT_ALL || String((r && r.event) || '') === selectedEvent; }
+        function eventLabel(name) { return name || '(ไม่ระบุเหตุการณ์)'; }
         // รายการโลโก้/ผู้ลงนาม จากแท็บ "logo-" [{code,name}]
         let logoList = [];
         try { const lg = localStorage.getItem('oi-logolist'); if (lg) logoList = JSON.parse(lg); } catch (e) {}
@@ -1723,6 +1769,7 @@
                 group: group,
                 status: risk ? 'เฝ้าระวัง' : 'ปกติ',
                 date: new Date().toISOString().split('T')[0],
+                event: activeEvent || '',   // แท็กเข้าเหตุการณ์ที่กำลังเปิดรับข้อมูล
                 answers: answers
             });
             form.reset();
@@ -1981,7 +2028,7 @@
                     }
                 });
 
-                if (targetId === 'view-admin') { renderAdminTable(); renderNavToggles(); renderTbDefForm(); renderRepNotesForm(); renderRepMetaForm(); serverLoad(); }
+                if (targetId === 'view-admin') { renderEventControls(); renderAdminTable(); renderNavToggles(); renderTbDefForm(); renderRepNotesForm(); renderRepMetaForm(); serverLoad(); }
                 if (targetId === 'view-builder') renderBuilder();
             });
         });
@@ -2442,6 +2489,7 @@
         // ตัวกรองร่วม: ใช้ทั้ง Contact List และรายงานสรุป ให้ได้ชุดข้อมูลตรงกันเป๊ะ
         function unitOfRec(r) { return (r.answers && (r.answers.unit || r.answers.ward)) || ''; }
         function passAdminFilters(r) {
+            if (!inSelectedEvent(r)) return false;   // ขอบเขตเหตุการณ์สอบสวนที่เลือก
             const q = ((document.getElementById('flt-search') || {}).value || '').trim().toLowerCase();
             const fgroup = (document.getElementById('flt-group') || {}).value || '';
             const funit = (document.getElementById('flt-unit') || {}).value || '';
@@ -2539,12 +2587,12 @@
             if (!box) return;
             // ข้ามการ re-render ถ้าข้อมูลที่แดชบอร์ดใช้ไม่เปลี่ยน (กันกล่องเด้ง/ยุบตอนรีเฟรชอัตโนมัติ)
             try {
-                const sig = records.length + '#' + ((roster && roster.length) || 0) + '#' + JSON.stringify(labOptions || {})
+                const sig = selectedEvent + '#' + records.length + '#' + ((roster && roster.length) || 0) + '#' + JSON.stringify(labOptions || {})
                     + '#' + records.map(r => String(r.id) + ':' + (r.name || '') + ':' + JSON.stringify(r.labs || '')).join('|');
                 if (!force && box.childElementCount && sig === _analyticsSig) return;
                 _analyticsSig = sig;
             } catch (e) {}
-            const staffRecs = records.filter(r => r.type !== 'patient');
+            const staffRecs = records.filter(r => r.type !== 'patient' && inSelectedEvent(r));
             const respondedKeys = new Set(staffRecs.map(r => oiNameKey(r.name)).filter(Boolean));
 
             if (!roster || !roster.length) {
@@ -2644,7 +2692,7 @@
             const labStat = LAB_TESTS.map(t => {
                 let tested = 0;
                 const tally = {}; // ผลจริง -> จำนวน (นับผลล่าสุดที่มีค่าต่อคน)
-                records.forEach(r => {
+                records.filter(inSelectedEvent).forEach(r => {
                     const rounds = recordLabs(r)[t.key].filter(x => x && String(x.result || '').trim() !== '');
                     if (!rounds.length) return;
                     tested++;
@@ -2671,7 +2719,7 @@
             const card = (title, icon, body) => `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><h3 class="text-lg font-semibold text-white flex items-center px-5 py-3 bg-gradient-to-r from-teal-600 to-emerald-700"><i data-feather="${icon}" class="w-5 h-5 mr-2"></i> ${title}</h3><div class="p-5">${body}</div></div>`;
 
             // ---- วิเคราะห์ความสัมพันธ์ กิจกรรม × อาการ × Chest X-ray ----
-            const corrRecs = records.filter(r => r.type !== 'patient');
+            const corrRecs = records.filter(r => r.type !== 'patient' && inSelectedEvent(r));
             const actFn = r => contactSets(r).activities;
             const symFn = r => symptomsArr(r);
             const cxrFn = r => cxrLatest(r);
@@ -2850,16 +2898,101 @@
             });
         }
 
+        /* ===== UI เหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) ===== */
+        function commitEvents() { try { localStorage.setItem('oi-events', JSON.stringify(events)); } catch (e) {} serverSaveEvents(events); }
+        function setActiveEvent(name) {
+            activeEvent = name || '';
+            try { localStorage.setItem('oi-active-event', activeEvent); } catch (e) {}
+            if (typeof serverSaveSettings === 'function') serverSaveSettings(currentSettings());
+            renderEventControls();
+        }
+        function renderEventControls() {
+            const sel = document.getElementById('admin-event-select');
+            if (selectedEvent !== EVENT_ALL && !events.some(e => e.name === selectedEvent)) selectedEvent = EVENT_ALL;
+            if (sel) {
+                sel.innerHTML = ['<option value="' + EVENT_ALL + '">— รวมทุกเหตุการณ์ —</option>']
+                    .concat(events.map(e => {
+                        const closed = (e.status || 'เปิด') === 'ปิด';
+                        return `<option value="${escAttr(e.name)}">${escHtml(e.name)}${e.place ? ' · ' + escHtml(e.place) : ''}${closed ? ' (ปิดแล้ว)' : ''}</option>`;
+                    })).join('');
+                sel.value = selectedEvent;
+            }
+            const badge = document.getElementById('active-event-badge');
+            if (badge) {
+                badge.innerHTML = activeEvent
+                    ? `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-full px-3 py-1 font-medium"><i data-feather="radio" class="w-4 h-4"></i> ข้อมูลใหม่เข้าเหตุการณ์: ${escHtml(activeEvent)}</span>`
+                    : `<span class="text-amber-600 text-sm"><i data-feather="alert-triangle" class="w-4 h-4 inline"></i> ยังไม่ได้ตั้งเหตุการณ์ที่เปิดรับข้อมูล — ตั้งได้ที่ "การจัดการ → จัดการเหตุการณ์"</span>`;
+            }
+            renderEventManageList();
+            try { feather.replace(); } catch (e) {}
+        }
+        function renderEventManageList() {
+            const box = document.getElementById('event-manage-list');
+            if (!box) return;
+            if (!events.length) { box.innerHTML = '<div class="text-slate-400 text-sm">ยังไม่มีเหตุการณ์ — เพิ่มด้านล่าง</div>'; return; }
+            box.innerHTML = events.map(e => {
+                const closed = (e.status || 'เปิด') === 'ปิด';
+                const isActive = activeEvent === e.name;
+                return `<div class="flex flex-wrap items-center gap-2 border border-slate-100 rounded-lg px-3 py-2 ${closed ? 'bg-slate-50 opacity-70' : ''}">
+                    <span class="font-medium text-slate-800">${escHtml(e.name)}</span>
+                    ${e.place ? `<span class="text-xs text-slate-500">· ${escHtml(e.place)}</span>` : ''}
+                    ${isActive ? '<span class="text-xs bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">เปิดรับข้อมูล</span>' : ''}
+                    ${closed ? '<span class="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">ปิดแล้ว</span>' : ''}
+                    <span class="flex-1"></span>
+                    ${isActive ? '' : `<button data-ev-act="active" data-ev="${escAttr(e.name)}" class="text-xs text-emerald-700 hover:text-emerald-900 border border-emerald-200 rounded px-2 py-1">ตั้งเป็นเหตุการณ์ที่เปิดรับข้อมูล</button>`}
+                    <button data-ev-act="toggle" data-ev="${escAttr(e.name)}" class="text-xs text-slate-600 hover:text-slate-900 border border-slate-200 rounded px-2 py-1">${closed ? 'เปิดใหม่' : 'ปิดเหตุการณ์'}</button>
+                </div>`;
+            }).join('');
+        }
+        (function () {
+            const sel = document.getElementById('admin-event-select');
+            if (sel) sel.addEventListener('change', () => {
+                selectedEvent = sel.value || EVENT_ALL;
+                try { localStorage.setItem('oi-selected-event', selectedEvent); } catch (e) {}
+                clearChartFilter();  // ล้างตัวกรองกราฟ แล้ว render ใหม่ตามขอบเขตใหม่
+                renderAdminTable();
+            });
+            const addBtn = document.getElementById('btn-add-event');
+            if (addBtn) addBtn.addEventListener('click', () => {
+                const nm = (document.getElementById('new-event-name').value || '').trim();
+                const pl = (document.getElementById('new-event-place').value || '').trim();
+                if (!nm) { showAlert('กรอกชื่อเหตุการณ์', 'กรุณาระบุชื่อเหตุการณ์ก่อนเพิ่ม'); return; }
+                if (events.some(e => e.name === nm)) { showAlert('ชื่อซ้ำ', 'มีเหตุการณ์ชื่อนี้อยู่แล้ว'); return; }
+                events.push({ name: nm, place: pl, start: isoToday(), status: 'เปิด' });
+                document.getElementById('new-event-name').value = ''; document.getElementById('new-event-place').value = '';
+                commitEvents();
+                if (!activeEvent) setActiveEvent(nm); else renderEventControls();
+                showModal('เพิ่มเหตุการณ์แล้ว', 'เพิ่ม "' + nm + '" เรียบร้อย' + (USE_SERVER ? ' (ซิงก์ทุกเครื่อง)' : ''), false);
+            });
+            const list = document.getElementById('event-manage-list');
+            if (list) list.addEventListener('click', e => {
+                const btn = e.target.closest('[data-ev-act]'); if (!btn) return;
+                const name = btn.getAttribute('data-ev'); const act = btn.getAttribute('data-ev-act');
+                const ev = events.find(x => x.name === name); if (!ev) return;
+                if (act === 'active') { setActiveEvent(name); showModal('ตั้งแล้ว', 'ข้อมูลใหม่จะถูกแท็กเข้าเหตุการณ์ "' + name + '"', false); }
+                else if (act === 'toggle') {
+                    const closing = (ev.status || 'เปิด') !== 'ปิด';
+                    openConfirm({
+                        title: closing ? 'ปิดเหตุการณ์' : 'เปิดเหตุการณ์ใหม่',
+                        message: closing ? ('ปิดรับข้อมูลเหตุการณ์ "' + name + '" ใช่หรือไม่? (ข้อมูลเดิมยังอยู่ ดูได้ตามปกติ)') : ('เปิดเหตุการณ์ "' + name + '" กลับมาใช้งานใช่หรือไม่?'),
+                        confirmText: closing ? 'ปิด' : 'เปิด',
+                        onConfirm: () => { ev.status = closing ? 'ปิด' : 'เปิด'; if (closing && activeEvent === name) setActiveEvent(''); commitEvents(); renderEventControls(); }
+                    });
+                }
+            });
+        })();
+
         function renderAdminTable() {
             const tbody = document.getElementById('table-body');
             tbody.innerHTML = '';
 
-            document.getElementById('stat-total').textContent = records.length;
-            document.getElementById('stat-staff').textContent = records.filter(r => r.type === 'staff').length;
-            document.getElementById('stat-patient').textContent = records.filter(r => r.type === 'patient').length;
-            document.getElementById('stat-risk').textContent = records.filter(r => r.status === 'เฝ้าระวัง').length;
+            const evRecs = records.filter(inSelectedEvent);   // ขอบเขตเหตุการณ์ที่เลือก
+            document.getElementById('stat-total').textContent = evRecs.length;
+            document.getElementById('stat-staff').textContent = evRecs.filter(r => r.type === 'staff').length;
+            document.getElementById('stat-patient').textContent = evRecs.filter(r => r.type === 'patient').length;
+            document.getElementById('stat-risk').textContent = evRecs.filter(r => r.status === 'เฝ้าระวัง').length;
             const closeEl = document.getElementById('stat-close');
-            if (closeEl) closeEl.textContent = records.filter(r => computeRecordRisk(r).isClose).length;
+            if (closeEl) closeEl.textContent = evRecs.filter(r => computeRecordRisk(r).isClose).length;
 
             // เติมตัวเลือกกลุ่ม/ตำแหน่ง และ หน่วยงาน จากข้อมูลจริง (คงค่าที่เลือกไว้)
             const unitOf = r => (r.answers && (r.answers.unit || r.answers.ward)) || '';
@@ -3398,10 +3531,10 @@
                 }));
             });
 
-            const headers = ['วันที่บันทึก', 'ประเภท', 'สถานะ', ...cols.map(c => c.label)];
-            const rows = records.map(r => {
+            const headers = ['วันที่บันทึก', 'เหตุการณ์', 'ประเภท', 'สถานะ', ...cols.map(c => c.label)];
+            const rows = records.filter(inSelectedEvent).map(r => {
                 const a = r.answers || {};
-                return [r.date, r.type === 'patient' ? 'ผู้ป่วย' : 'เจ้าหน้าที่', r.status, ...cols.map(c => a[c.key])].map(esc).join(',');
+                return [r.date, r.event || '', r.type === 'patient' ? 'ผู้ป่วย' : 'เจ้าหน้าที่', r.status, ...cols.map(c => a[c.key])].map(esc).join(',');
             });
 
             const csv = '﻿' + headers.map(esc).join(',') + '\n' + rows.join('\n');
@@ -4492,7 +4625,7 @@
             return defaultSchema();
         }
         function currentSettings() {
-            const s = { navHidden: getHiddenNav(), tbDef: getTbDef(), reportNotes: getRepNotes(), reportMeta: getRepMeta() };
+            const s = { navHidden: getHiddenNav(), tbDef: getTbDef(), reportNotes: getRepNotes(), reportMeta: getRepMeta(), activeEvent: activeEvent || '' };
             try { const d = localStorage.getItem(DEFAULT_SCHEMA_KEY); if (d) s.defaultSchema = JSON.parse(d); } catch (e) {}
             return s;
         }
@@ -4636,6 +4769,7 @@
 
         renderForm('staff');
         renderForm('patient');
+        try { renderEventControls(); } catch (e) {}
         renderAdminTable();
         applyNavVisibility();
         try { applyRoleUI(); } catch (e) {}

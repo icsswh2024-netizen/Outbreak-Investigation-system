@@ -65,7 +65,16 @@ function onOpen() {
     if (typeof installIGRAAutoSync === 'function') im.addItem('เปิดซิงก์ IGRA อัตโนมัติ (ทุกวัน)', 'installIGRAAutoSync').addItem('ปิดซิงก์ IGRA อัตโนมัติ', 'removeIGRAAutoSync');
     im.addToUi();
   }
+  // เมนูเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) — Backfill ของเก่า
+  if (typeof backfillEvent === 'function') {
+    ui.createMenu('🗂️ เหตุการณ์')
+      .addItem('Backfill ข้อมูลเก่า → "ห้องผ่าตัด"', 'backfillEventOR')
+      .addToUi();
+  }
 }
+
+// เรียก backfill ด้วยชื่อเริ่มต้น (ให้ผูกกับเมนูได้ เพราะเมนูเรียกฟังก์ชันไม่มีอาร์กิวเมนต์)
+function backfillEventOR() { backfillEvent('ห้องผ่าตัด'); }
 
 // รันแมตรายชื่อ + เติม HN ทั้งทะเบียนและข้อมูลแบบสอบถาม ในคลิกเดียว
 function matchAllAndHN() {

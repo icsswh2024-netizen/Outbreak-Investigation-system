@@ -187,6 +187,7 @@
         <!-- ================= HOME VIEW ================= -->
         <div id="view-home" class="view-section fade-in space-y-10">
             <div class="text-center space-y-5 max-w-3xl mx-auto">
+                <div id="home-logos" class="flex items-end justify-center gap-5 sm:gap-8 flex-wrap mb-2" hidden></div>
                 <h1 class="text-4xl font-extrabold text-slate-900 drop-shadow-sm pb-1">ระบบสอบสวนการระบาดทางระบาดวิทยา</h1>
                 <div class="flex flex-col items-center gap-3">
                     <img id="ipc-logo" alt="โลโก้กลุ่มงาน IPC" class="h-20 w-auto" style="display:none">
@@ -1086,6 +1087,29 @@
                     ipc.onerror = function () { this.style.display = 'none'; };
                 }
             }
+            try { renderHomeLogos(); } catch (e) {}
+        }
+        // แสดงโลโก้ 3 อันบนหน้าแรก (ดึงจากแท็บ logo-name — ใช้ที่แอดมินเลือกไว้ในรายงานก่อน ไม่งั้นใช้ 3 อันแรกที่มีลิงก์)
+        function renderHomeLogos() {
+            const box = document.getElementById('home-logos');
+            if (!box) return;
+            const withLink = (logoList || []).filter(x => x && x.link);
+            let chosen = [];
+            try {
+                const sel = (getRepMeta().logos) || [];
+                if (sel.length) chosen = withLink.filter(x => sel.indexOf(x.code) >= 0 || sel.indexOf(x.name) >= 0);
+            } catch (e) {}
+            if (!chosen.length) chosen = withLink;
+            chosen = chosen.slice(0, 3);
+            if (!chosen.length) { box.hidden = true; box.innerHTML = ''; return; }
+            box.hidden = false;
+            box.innerHTML = chosen.map(e => `
+                <div class="flex flex-col items-center gap-1.5">
+                    <div class="bg-white/80 backdrop-blur rounded-2xl border border-blue-100 shadow-[0_6px_18px_rgba(37,99,235,0.15)] p-3 flex items-center justify-center" style="min-width:84px;min-height:84px">
+                        <img src="${escAttr(repImgUrl(e.link))}" alt="${escAttr(e.name || 'โลโก้')}" class="h-16 sm:h-20 w-auto object-contain" onerror="this.closest('div').parentElement.style.display='none'">
+                    </div>
+                    ${e.name ? `<span class="text-xs text-slate-500 max-w-[120px] leading-tight">${escHtml(e.name)}</span>` : ''}
+                </div>`).join('');
         }
 
         // id กันชนแม้บันทึกในมิลลิวินาทีเดียวกัน

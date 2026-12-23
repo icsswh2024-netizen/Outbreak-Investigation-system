@@ -1113,13 +1113,22 @@
             _homeLogoSig = sig;
             if (!chosen.length) { box.hidden = true; box.innerHTML = ''; return; }
             box.hidden = false;
-            box.innerHTML = chosen.map(e => `
-                <div class="flex flex-col items-center gap-1.5">
-                    <div class="bg-white/80 backdrop-blur rounded-2xl border border-blue-100 shadow-[0_6px_18px_rgba(37,99,235,0.15)] p-3 flex items-center justify-center" style="min-width:84px;min-height:84px">
-                        <img src="${escAttr(repImgUrl(e.link))}" alt="${escAttr(e.name || 'โลโก้')}" class="h-16 sm:h-20 w-auto object-contain" onerror="this.closest('div').parentElement.style.display='none'">
+            box.style.minHeight = '112px';   // จองพื้นที่กันเนื้อหาเด้งตอนรูปโหลด
+            box.innerHTML = chosen.map(e => {
+                const id = (String(e.link || '').match(/\/d\/([-\w]{20,})/) || String(e.link || '').match(/[?&]id=([-\w]{20,})/) || [])[1] || '';
+                const primary = repImgUrl(e.link);
+                const fb = id ? ('https://drive.google.com/uc?export=view&id=' + id) : '';
+                return `
+                <div data-logo-tile class="flex flex-col items-center gap-1.5">
+                    <div class="bg-white rounded-2xl border border-blue-100 shadow-[0_6px_18px_rgba(37,99,235,0.15)] p-3 flex items-center justify-center" style="width:96px;height:96px">
+                        <img src="${escAttr(primary)}" data-fb="${escAttr(fb)}" alt="${escAttr(e.name || 'โลโก้')}" referrerpolicy="no-referrer" loading="eager"
+                            class="max-h-full max-w-full object-contain opacity-0 transition-opacity duration-500"
+                            onload="this.style.opacity=1"
+                            onerror="if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb;}else{var t=this.closest('[data-logo-tile]'); if(t) t.style.display='none';}">
                     </div>
                     ${e.name ? `<span class="text-xs text-slate-500 max-w-[120px] leading-tight">${escHtml(e.name)}</span>` : ''}
-                </div>`).join('');
+                </div>`;
+            }).join('');
         }
 
         // id กันชนแม้บันทึกในมิลลิวินาทีเดียวกัน

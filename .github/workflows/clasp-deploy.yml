@@ -1,0 +1,64 @@
+name: Deploy Apps Script
+
+# auto-deploy: ทุกครั้งที่ push แก้ไฟล์ใน google-apps-script/ ขึ้น main
+#  -> clasp push (อัปโค้ดทั้งหมดในโปรเจกต์) แล้ว clasp deploy -i <DEPLOYMENT_ID>
+#     (redeploy ทับ deployment เดิม => URL /exec เดิมไม่เปลี่ยน)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'google-apps-script/**'
+  workflow_dispatch: {}   # กดรันเองจากแท็บ Actions ได้
+
+# กัน deploy ชนกันเมื่อ push ติดๆ กัน (คิวทีละงาน ไม่ยกเลิกงานที่กำลังรัน)
+concurrency:
+  group: clasp-deploy
+  cancel-in-progress: false
+
+env:
+  # ★★★ แก้ให้ตรงกับ clasp เวอร์ชันที่ลงในเครื่องคุณ (clasp --version) ★★★
+  CLASP_VERSION: "3.4.1"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install clasp (pinned)
+        run: |
+          npm install -g "@google/clasp@${CLASP_VERSION}"
+          clasp --version
+
+      # เขียน credential + .clasp.json ผ่าน env (ไม่ใส่ค่าตรงในคำสั่ง)
+      # token มีเครื่องหมาย " ภายใน -> ใช้ printf '%s' กับตัวแปร env กัน JSON พัง
+      - name: Write clasp credentials and project config
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          printf '{"scriptId":"%s","rootDir":"google-apps-script"}' "$SCRIPT_ID" > .clasp.json
+          node -e "JSON.parse(require('fs').readFileSync(process.env.HOME + '/.clasprc.json','utf8')); JSON.parse(require('fs').readFileSync('.clasp.json','utf8')); console.log('config JSON valid')"
+
+      # โชว์ว่าจะ push ไฟล์ไหนบ้าง (ช่วยตรวจก่อน) — ต้องเห็น .gs ครบ 5 + appsscript.json
+      - name: Show files to push
+        run: |
+          clasp status
+
+      - name: Push code to Apps Script
+        run: |
+          clasp push --force
+
+      # redeploy ทับ deployment เดิม => /exec URL เดิมไม่เปลี่ยน
+      - name: Deploy (redeploy existing Web App)
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "CI ${GITHUB_SHA}"

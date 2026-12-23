@@ -1095,11 +1095,16 @@
             const box = document.getElementById('home-logos');
             if (!box) return;
             const withLink = (logoList || []).filter(x => x && x.link);
-            let chosen = [];
-            try {
-                const sel = (getRepMeta().logos) || [];
-                if (sel.length) chosen = withLink.filter(x => sel.indexOf(x.code) >= 0 || sel.indexOf(x.name) >= 0);
-            } catch (e) {}
+            // 1) เอาเฉพาะแถวที่เป็นโลโก้องค์กร (code = "logo") ก่อน
+            let chosen = withLink.filter(x => String(x.code || '').toLowerCase() === 'logo');
+            // 2) ถ้าไม่มี ใช้ที่แอดมินเลือกไว้ในรายงาน
+            if (!chosen.length) {
+                try {
+                    const sel = (getRepMeta().logos) || [];
+                    if (sel.length) chosen = withLink.filter(x => sel.indexOf(x.code) >= 0 || sel.indexOf(x.name) >= 0);
+                } catch (e) {}
+            }
+            // 3) สุดท้ายค่อยใช้ 3 อันแรกที่มีลิงก์
             if (!chosen.length) chosen = withLink;
             chosen = chosen.slice(0, 3);
             // ไม่ re-render ถ้าชุดโลโก้เดิม (กันรูปกระพริบ/เด้งตอนรีเฟรชข้อมูล)

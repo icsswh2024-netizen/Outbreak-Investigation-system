@@ -275,13 +275,44 @@ function backfillEvent(name) {
       sh.getRange(2, 1, block.length, lastCol).setValues(block);
     }
   }
+  // เติมเหตุการณ์ให้ "ทะเบียนเจ้าหน้าที่ปฏิบัติงาน" (แยกรายเหตุการณ์) — แถวที่เว้นว่างให้เป็น name
+  var rosterChanged = backfillRosterEvent_(name);
   // ให้แน่ใจว่าเหตุการณ์นี้มีในทะเบียน
   var evs = readEvents();
   if (!evs.some(function (e) { return e.name === name; })) { evs.unshift({ name: name, place: name, start: '', status: 'เปิด' }); writeEvents(evs); }
   // ตั้งเป็น "เหตุการณ์ที่เปิดรับข้อมูล" ถ้ายังไม่เคยตั้ง (ข้อมูลใหม่จะถูกแท็กเข้าเหตุการณ์นี้)
   var st = readSettings();
   if (!st.activeEvent) { st.activeEvent = name; writeSettings(st); }
-  if (ui) ui.alert('Backfill เสร็จ: เติมเหตุการณ์ "' + name + '" ให้เรคคอร์ดเก่า ' + changed + ' รายการ\nและตั้งเป็นเหตุการณ์ที่เปิดรับข้อมูลใหม่แล้ว');
+  if (ui) ui.alert('Backfill เสร็จ: เติมเหตุการณ์ "' + name + '" ให้เรคคอร์ดเก่า ' + changed + ' รายการ · ทะเบียนเจ้าหน้าที่ ' + rosterChanged + ' รายชื่อ\nและตั้งเป็นเหตุการณ์ที่เปิดรับข้อมูลใหม่แล้ว');
+  return changed;
+}
+
+// เติมคอลัมน์ "เหตุการณ์" ให้ทะเบียนเจ้าหน้าที่ (แถวที่เว้นว่าง -> name) ; สร้างคอลัมน์ถ้ายังไม่มี
+function backfillRosterEvent_(name) {
+  var sh = ss().getSheetByName('รายชื่อเจ้าหน้าที่ปฏิบัติงาน');
+  if (!sh) return 0;
+  var last = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (last < 2 || lastCol < 1) return 0;
+  var header = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  var cName = -1, cEvent = -1;
+  for (var i = 0; i < header.length; i++) {
+    var h = String(header[i] || '').replace(/\s+/g, '').trim();
+    if (h === 'ชื่อ-สกุล' || h === 'ชื่อ-นามสกุล' || h === 'ชื่อสกุล' || (cName < 0 && h === 'ชื่อ')) cName = i;
+    if (h === 'เหตุการณ์' || h.toLowerCase() === 'event') cEvent = i;
+  }
+  if (cEvent < 0) { // สร้างคอลัมน์ "เหตุการณ์" ต่อท้าย
+    cEvent = lastCol;
+    sh.getRange(1, cEvent + 1).setValue('เหตุการณ์').setFontWeight('bold');
+    lastCol = sh.getLastColumn();
+  }
+  var block = sh.getRange(2, 1, last - 1, lastCol).getValues();
+  var changed = 0;
+  for (var r = 0; r < block.length; r++) {
+    var nm = cName >= 0 ? String(block[r][cName] || '').trim() : String(block[r][0] || '').trim();
+    if (!nm) continue;
+    if (!String(block[r][cEvent] || '').trim()) { block[r][cEvent] = name; changed++; }
+  }
+  sh.getRange(2, 1, block.length, lastCol).setValues(block);
   return changed;
 }
 
@@ -466,6 +497,7 @@ function readRoster() {
   var cPre = find(['คำนำหน้า']), cPos = find(['ตำแหน่ง', 'ตำแหน่งการพยาบาล']);
   var cUnit = find(['หน่วยงาน', 'หน่วย']);
   var cStatus = find(['status', 'สถานะ', 'สถานะการปฏิบัติงาน']);
+  var cEvent = find(['เหตุการณ์', 'event']);   // ทะเบียนรายเหตุการณ์ (แยกตามหน่วย)
   var out = [];
   for (var r = 1; r < vals.length; r++) {
     var row = vals[r];
@@ -478,7 +510,8 @@ function readRoster() {
       name: name,
       position: cPos >= 0 ? String(row[cPos] || '').trim() : '',
       unit: cUnit >= 0 ? String(row[cUnit] || '').trim() : '',
-      status: cStatus >= 0 ? String(row[cStatus] || '').trim() : ''
+      status: cStatus >= 0 ? String(row[cStatus] || '').trim() : '',
+      event: cEvent >= 0 ? String(row[cEvent] || '').trim() : ''
     });
   }
   return out;

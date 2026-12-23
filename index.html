@@ -2594,18 +2594,20 @@
             } catch (e) {}
             const staffRecs = records.filter(r => r.type !== 'patient' && inSelectedEvent(r));
             const respondedKeys = new Set(staffRecs.map(r => oiNameKey(r.name)).filter(Boolean));
+            // ทะเบียนเจ้าหน้าที่เฉพาะเหตุการณ์ที่เลือก (รวมทุกเหตุการณ์ = ใช้ทั้งหมด)
+            const evRoster = selectedEvent === EVENT_ALL ? roster : roster.filter(p => String((p && p.event) || '') === selectedEvent);
 
-            if (!roster || !roster.length) {
-                box.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-amber-800 text-base"><i data-feather="info" class="w-5 h-5 inline mr-1"></i> ยังไม่มีข้อมูลทะเบียนเจ้าหน้าที่ (แท็บ "รายชื่อเจ้าหน้าที่ปฏิบัติงาน") — อัปเดต Code.gs เวอร์ชันล่าสุดแล้ว Deploy ใหม่ เพื่อให้ระบบดึงทะเบียนมาคำนวณอัตราการตอบ</div>`;
+            if (!evRoster || !evRoster.length) {
+                box.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-amber-800 text-base"><i data-feather="info" class="w-5 h-5 inline mr-1"></i> ยังไม่มีทะเบียนเจ้าหน้าที่สำหรับ${selectedEvent === EVENT_ALL ? '' : 'เหตุการณ์ "' + escHtml(selectedEvent) + '"'} — เพิ่มรายชื่อในแท็บ "รายชื่อเจ้าหน้าที่ปฏิบัติงาน" (คอลัมน์ "เหตุการณ์" ให้ตรงชื่อเหตุการณ์) แล้วรีเฟรช</div>`;
                 feather.replace(); return;
             }
 
             // ---- อัตราการตอบ + จำแนกตามหน่วยงาน ----
-            const total = roster.length;
+            const total = evRoster.length;
             let responded = 0;
             const byUnit = {};
             const remaining = [];
-            roster.forEach(p => {
+            evRoster.forEach(p => {
                 const k = oiNameKey(p.name);
                 const unit = p.unit || 'ไม่ระบุหน่วยงาน';
                 byUnit[unit] = byUnit[unit] || { total: 0, resp: 0, left: [] };

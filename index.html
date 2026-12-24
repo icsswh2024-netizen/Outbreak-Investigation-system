@@ -56,18 +56,24 @@
         .admin-act:hover { box-shadow: 0 12px 22px rgba(15,23,42,.12); transform: translateY(-2px); }
         .admin-act:active { transform: translateY(0); }
         .admin-act span { overflow-wrap: anywhere; }
-        /* การ์ดการตั้งค่า (หน้า "การจัดการ") — โทนน้ำเงินพรีเมียม */
+        /* การ์ดการตั้งค่า (หน้า "การจัดการ") — น้ำเงินพรีเมียมเต็มใบ: หัวแถบน้ำเงิน + เนื้อหาพื้นขาว */
         .mg-card {
-            border-radius: 1rem; border: 1px solid #bfdbfe; border-left: 5px solid #2563eb;
-            background: linear-gradient(135deg, #eff6ff 0%, #ffffff 55%);
-            box-shadow: 0 8px 24px rgba(37,99,235,.10);
+            border-radius: 1rem; overflow: hidden; border: 1px solid #c7d9f7;
+            background: #fff; box-shadow: 0 10px 28px rgba(37,99,235,.15);
         }
-        .mg-ico {
+        .mg-head {
+            display: flex; align-items: center; gap: .65rem; padding: .9rem 1.15rem;
+            color: #fff; font-weight: 700; font-size: 1.05rem;
+            background:
+                radial-gradient(420px 170px at 100% 130%, rgba(255,255,255,.14), transparent 60%),
+                linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #1d4ed8 100%);
+        }
+        .mg-ico2 {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 2.25rem; height: 2.25rem; border-radius: .7rem;
-            background: linear-gradient(135deg, #2563eb, #1e40af); color: #fff;
-            margin-right: .6rem; flex: 0 0 auto; box-shadow: 0 3px 8px rgba(37,99,235,.35);
+            width: 2.1rem; height: 2.1rem; border-radius: .6rem;
+            background: #fff; color: #2563eb; box-shadow: 0 2px 8px rgba(0,0,0,.18); flex: 0 0 auto;
         }
+        .mg-body { padding: 1.15rem; }
         /* ข้อความยาว/ตัวเลือกยาวไม่ดันจอ */
         label, span, p, h1, h2, h3 { overflow-wrap: break-word; word-break: break-word; }
         /* ช่องกรอกและดรอปดาวน์ไม่ล้นกรอบ */
@@ -294,8 +300,9 @@
 
             <div id="manage-panel" class="space-y-8" hidden>
             <!-- จัดการเหตุการณ์สอบสวน -->
-            <div class="mg-card p-5 space-y-3">
-                <h3 class="text-lg font-bold text-blue-800 flex items-center"><span class="mg-ico"><i data-feather="layers" class="w-5 h-5"></i></span> จัดการเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย)</h3>
+            <div class="mg-card">
+                <div class="mg-head"><span class="mg-ico2"><i data-feather="layers" class="w-5 h-5"></i></span> จัดการเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย)</div>
+                <div class="mg-body space-y-3">
                 <p class="text-sm text-slate-400">แต่ละเหตุการณ์คือการสอบสวน 1 ครั้ง (เช่น "ห้องผ่าตัด", "ICU ธ.ค.69") · ข้อมูลใหม่ที่ผู้ตอบส่งเข้ามาจะถูกแท็กเข้า "เหตุการณ์ที่เปิดรับข้อมูล"</p>
                 <div id="event-manage-list" class="space-y-2"></div>
                 <div class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-100">
@@ -303,10 +310,12 @@
                     <div><label class="text-sm text-slate-500">หน่วยงาน/สถานที่</label><input id="new-event-place" class="block w-48 text-base rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="(ไม่บังคับ)"></div>
                     <button id="btn-add-event" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-base font-semibold flex items-center transition-all shadow-sm"><i data-feather="plus" class="w-4 h-4 mr-1"></i> เพิ่ม</button>
                 </div>
+                </div>
             </div>
             <!-- ตั้งค่าการแสดงเมนู -->
-            <div class="mg-card p-5">
-                <h3 class="text-lg font-bold text-blue-800 flex items-center mb-3"><span class="mg-ico"><i data-feather="eye-off" class="w-5 h-5"></i></span> จัดการเมนู (เลือกซ่อน/แสดง)</h3>
+            <div class="mg-card">
+                <div class="mg-head"><span class="mg-ico2"><i data-feather="eye-off" class="w-5 h-5"></i></span> จัดการเมนู (เลือกซ่อน/แสดง)</div>
+                <div class="mg-body">
                 <div id="nav-toggle-list" class="flex flex-wrap gap-x-6 gap-y-2"></div>
                 <div class="flex items-center gap-3 mt-4">
                     <button id="btn-save-nav" class="bg-gradient-to-r from-purple-500 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-700 text-white px-5 py-2 rounded-lg text-base font-semibold flex items-center transition-all shadow-[0_4px_15px_rgba(168,85,247,0.3)]">
@@ -315,14 +324,14 @@
                     <span id="nav-save-hint" class="text-sm text-amber-600" hidden><i data-feather="alert-circle" class="w-4 h-4 inline mr-1"></i> ยังไม่ได้บันทึก</span>
                 </div>
                 <p class="text-sm text-slate-400 mt-2">ติ๊กออก = ซ่อนเมนูนั้นสำหรับผู้ใช้ แล้วกด "บันทึกการตั้งค่าเมนู" (เมนู Admin จะแสดงเสมอ)</p>
+                </div>
             </div>
 
             <!-- จัดการนิยาม / เกณฑ์ความเสี่ยง (Closed Contact TB) -->
-            <div class="mg-card p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h3 class="text-lg font-bold text-blue-800 flex items-center"><span class="mg-ico"><i data-feather="book-open" class="w-5 h-5"></i></span> จัดการนิยาม / เกณฑ์ความเสี่ยง (Closed Contact TB)</h3>
-                    <label class="flex items-center gap-2 cursor-pointer text-base text-slate-600"><input type="checkbox" id="tb-show" class="w-5 h-5 text-rose-600"> แสดงกล่องสรุปความเสี่ยงในฟอร์ม</label>
-                </div>
+            <div class="mg-card">
+                <div class="mg-head"><span class="mg-ico2"><i data-feather="book-open" class="w-5 h-5"></i></span> จัดการนิยาม / เกณฑ์ความเสี่ยง (Closed Contact TB)</div>
+                <div class="mg-body space-y-3">
+                <label class="flex items-center gap-2 cursor-pointer text-base text-slate-600"><input type="checkbox" id="tb-show" class="w-5 h-5 text-rose-600"> แสดงกล่องสรุปความเสี่ยงในฟอร์ม</label>
                 <div class="space-y-1">
                     <label class="text-base font-medium text-slate-700">ข้อความนิยาม Closed / Household Contact</label>
                     <textarea id="tb-text" rows="2" class="w-full text-base rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-400"></textarea>
@@ -342,11 +351,13 @@
                     </div>
                 </div>
                 <button id="btn-save-tbdef" class="bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white px-5 py-2 rounded-lg text-base font-semibold flex items-center transition-all shadow-[0_4px_15px_rgba(244,63,94,0.3)]"><i data-feather="save" class="w-4 h-4 mr-2"></i> บันทึกนิยาม</button>
+                </div>
             </div>
 
             <!-- โลโก้หัวรายงาน (จากแท็บ logo-name) — ผู้ลงนาม/ข้อความรายงานย้ายไปปุ่ม Comment ในหน้ารายงาน -->
-            <div class="mg-card p-5 space-y-4">
-                <h3 class="text-lg font-bold text-blue-800 flex items-center"><span class="mg-ico"><i data-feather="award" class="w-5 h-5"></i></span> โลโก้หัวรายงาน (จากแท็บ "logo-name")</h3>
+            <div class="mg-card">
+                <div class="mg-head"><span class="mg-ico2"><i data-feather="award" class="w-5 h-5"></i></span> โลโก้หัวรายงาน (จากแท็บ "logo-name")</div>
+                <div class="mg-body space-y-4">
                 <div>
                     <label class="text-base font-medium text-slate-700">เลือกโลโก้/ชื่อหน่วยงานที่จะแสดงบนหัวรายงาน</label>
                     <div id="rep-logo-list" class="flex flex-wrap gap-x-6 gap-y-2 mt-2 text-base"></div>
@@ -363,6 +374,7 @@
                 <p id="rep-logo-empty" class="text-sm text-amber-600" hidden>ยังไม่มีข้อมูลแท็บ "logo-name" — เพิ่มคอลัมน์ code, ชื่อ ในชีต แล้ว Deploy Code.gs ใหม่</p>
                 <p class="text-sm text-slate-400">ข้อความรายงาน (ผลการวิเคราะห์ / ข้อเสนอแนะ) และผู้ลงนาม ย้ายไปที่ปุ่ม <b>Comment</b> ในหน้ารายงานสรุปแล้ว</p>
                 <button id="btn-save-repmeta" class="bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white px-5 py-2 rounded-lg text-base font-semibold flex items-center transition-all shadow-sm"><i data-feather="save" class="w-4 h-4 mr-2"></i> บันทึกโลโก้</button>
+                </div>
             </div>
             </div><!-- /manage-panel -->
 

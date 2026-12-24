@@ -3097,6 +3097,38 @@
                     }
                 });
             }
+            // ---- แถว "ยังไม่ตอบ" จากทะเบียน (แสดงข้อมูลที่เก็บไว้ล่วงหน้า: ชื่อ/HN/หน่วย/ตำแหน่ง/CXR) ----
+            let pendingRows = [];
+            try {
+                const evStaffRecs = records.filter(r => r.type !== 'patient' && inSelectedEvent(r));
+                const answeredKeys = new Set(evStaffRecs.map(r => oiNameKey(r.name)).filter(Boolean));
+                const evRosterP = selectedEvent === EVENT_ALL ? roster : roster.filter(p => String((p && p.event) || '') === selectedEvent);
+                // ซ่อนแถวยังไม่ตอบเมื่อเปิดตัวกรองที่ต้องใช้ข้อมูลการสัมผัส/ความเสี่ยง (ทะเบียนยังไม่มีข้อมูลนั้น)
+                const contactFilterOn = !!(frisk
+                    || (document.getElementById('flt-activity') || {}).value
+                    || (document.getElementById('flt-duration') || {}).value
+                    || (document.getElementById('flt-room') || {}).value);
+                if (!contactFilterOn) {
+                    pendingRows = (evRosterP || []).filter(p => {
+                        if (!p || !p.name) return false;
+                        const nk = oiNameKey(p.name);
+                        if (nk && answeredKeys.has(nk)) return false;           // ตอบแล้ว → ไม่ต้องแสดงซ้ำ
+                        if (qq) { const hay = ((p.prefix || '') + p.name + ' ' + (p.hn || '')).toLowerCase(); if (hay.indexOf(qq) < 0) return false; }
+                        if (funit && (p.unit || '') !== funit) return false;
+                        if (fgroup && (p.position || '') !== fgroup) return false;
+                        return true;
+                    }).map(p => ({
+                        _pending: true, id: '', type: 'staff',
+                        name: ((p.prefix ? p.prefix + ' ' : '') + p.name).trim(),
+                        hn: p.hn || '', group: p.position || '', status: '', date: '',
+                        event: p.event || '', answers: { unit: p.unit || '' },
+                        labs: (p.cxr && String(p.cxr).trim()) ? { cxr: [{ date: '', result: String(p.cxr).trim() }] } : {}
+                    }));
+                    pendingRows.sort((a, b) => String(a.name).localeCompare(String(b.name), 'th'));
+                }
+            } catch (e) {}
+            const rows = filtered.concat(pendingRows);
+
             // ป้ายตัวกรองจากกราฟ (ลบได้)
             const chipBox = document.getElementById('chart-filter-chip');
             if (chipBox) {
@@ -3112,19 +3144,21 @@
                 } else { chipBox.innerHTML = ''; chipBox.hidden = true; }
             }
             const cnt = document.getElementById('flt-count');
-            if (cnt) cnt.textContent = `แสดง ${filtered.length} / ${records.length} รายการ`;
+            if (cnt) cnt.textContent = `แสดง ${rows.length} รายการ (ตอบแล้ว ${filtered.length}${pendingRows.length ? ' · ยังไม่ตอบ ' + pendingRows.length : ''}) · ทั้งหมด ${records.length}`;
 
-            if (filtered.length === 0) {
+            if (rows.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="22" class="px-6 py-8 text-center text-slate-500 text-lg">${records.length ? 'ไม่พบข้อมูลตามตัวกรอง' : 'ไม่มีข้อมูลการบันทึก'}</td></tr>`;
                 return;
             }
 
-            filtered.forEach((record, idx) => {
+            rows.forEach((record, idx) => {
                 const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0';
-                const statusDisplay = record.status === 'เฝ้าระวัง'
+                tr.className = (record._pending ? 'bg-amber-50/60 ' : '') + 'hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0';
+                const statusDisplay = record._pending
+                    ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-slate-100 text-slate-500 border border-slate-200"><i data-feather="clock" class="w-4 h-4 mr-1.5"></i> ยังไม่ตอบ</span>`
+                    : (record.status === 'เฝ้าระวัง'
                     ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-rose-100 text-rose-700 border border-rose-200"><i data-feather="alert-triangle" class="w-4 h-4 mr-1.5"></i> เฝ้าระวัง</span>`
-                    : `<span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200"><i data-feather="check-circle" class="w-4 h-4 mr-1.5"></i> ปกติ</span>`;
+                    : `<span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200"><i data-feather="check-circle" class="w-4 h-4 mr-1.5"></i> ปกติ</span>`);
 
                 const riskInfo = computeRecordRisk(record);
                 let riskDisplay;
@@ -3150,7 +3184,7 @@
                 const cell = (v, cls) => `<td class="${cls} px-6 py-5 text-sm text-slate-600" style="max-width:220px"><div class="whitespace-normal break-words">${v}</div></td>`;
                 tr.innerHTML = `
                     <td class="col-seq px-6 py-5 whitespace-nowrap text-slate-400 text-center">${idx + 1}</td>
-                    <td class="col-date px-6 py-5 whitespace-nowrap text-slate-600">${record.date}</td>
+                    <td class="col-date px-6 py-5 whitespace-nowrap text-slate-600">${record.date || '-'}</td>
                     <td class="col-name px-6 py-5 font-medium text-slate-900 whitespace-nowrap">${record.name || '-'}</td>
                     <td class="col-hn px-6 py-5 whitespace-nowrap text-slate-500">${record.hn || '-'}</td>
                     <td class="col-gender px-6 py-5 whitespace-nowrap text-slate-600">${escHtml(String(genderVal))}</td>
@@ -3165,13 +3199,14 @@
                     <td class="col-tst px-6 py-4 text-sm text-slate-600">${labCellHtml(record, 'tst')}</td>
                     <td class="col-lab px-6 py-4 text-sm text-slate-600">${labCellHtml(record, 'lab')}</td>
                     <td class="col-igra px-6 py-4 text-sm text-slate-600">${labCellHtml(record, 'igra')}</td>
-                    <td class="col-actions px-6 py-5 whitespace-nowrap text-right">
-                        <div class="inline-flex items-center gap-3">
+                    <td class="col-actions px-6 py-5 whitespace-nowrap text-right">${record._pending
+                        ? `<span class="text-slate-400 text-sm italic">รอตอบแบบสอบถาม</span>`
+                        : `<div class="inline-flex items-center gap-3">
                             <button class="btn-detail text-blue-600 hover:text-blue-800 font-medium inline-flex items-center" data-id="${record.id}" title="ดูรายละเอียด"><i data-feather="eye" class="w-4 h-4 mr-1"></i> ดู</button>
                             <button class="btn-lab text-teal-600 hover:text-teal-800 font-medium inline-flex items-center" data-id="${record.id}" title="บันทึกผลตรวจ"><i data-feather="clipboard" class="w-4 h-4 mr-1"></i> ผลตรวจ</button>
                             <button class="btn-edit text-amber-600 hover:text-amber-800 font-medium inline-flex items-center" data-id="${record.id}" title="แก้ไข"><i data-feather="edit-2" class="w-4 h-4 mr-1"></i> แก้ไข</button>
                             <button class="btn-del text-rose-600 hover:text-rose-800 font-medium inline-flex items-center" data-id="${record.id}" title="ลบ"><i data-feather="trash-2" class="w-4 h-4 mr-1"></i> ลบ</button>
-                        </div>
+                        </div>`}
                     </td>`;
                 tbody.appendChild(tr);
             });

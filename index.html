@@ -1078,6 +1078,8 @@
         const EVENT_ALL = '__ALL__';
         let selectedEvent = EVENT_ALL;   // ขอบเขตที่แอดมินกำลังดู (ALL = รวมทุกเหตุการณ์)
         try { const se = localStorage.getItem('oi-selected-event'); if (se) selectedEvent = se; } catch (e) {}
+        // คีย์แยกเหตุการณ์ = "หน่วยงาน/สถานที่" ถ้ามี ไม่งั้นใช้ชื่อ (ให้ชื่อซ้ำกันได้ แยกด้วยหน่วย — ตรงกับทะเบียนที่แมตด้วยหน่วย)
+        function evScope(e) { return (e && e.place && String(e.place).trim()) ? String(e.place).trim() : String((e && e.name) || '').trim(); }
         function inSelectedEvent(r) { return selectedEvent === EVENT_ALL || String((r && r.event) || '') === selectedEvent; }
         function eventLabel(name) { return name || '(ไม่ระบุเหตุการณ์)'; }
         // รายการโลโก้/ผู้ลงนาม จากแท็บ "logo-" [{code,name}]
@@ -2955,12 +2957,12 @@
         }
         function renderEventControls() {
             const sel = document.getElementById('admin-event-select');
-            if (selectedEvent !== EVENT_ALL && !events.some(e => e.name === selectedEvent)) selectedEvent = EVENT_ALL;
+            if (selectedEvent !== EVENT_ALL && !events.some(e => evScope(e) === selectedEvent)) selectedEvent = EVENT_ALL;
             if (sel) {
                 sel.innerHTML = ['<option value="' + EVENT_ALL + '">— รวมทุกเหตุการณ์ —</option>']
                     .concat(events.map(e => {
                         const closed = (e.status || 'เปิด') === 'ปิด';
-                        return `<option value="${escAttr(e.name)}">${escHtml(e.name)}${e.place ? ' · ' + escHtml(e.place) : ''}${closed ? ' (ปิดแล้ว)' : ''}</option>`;
+                        return `<option value="${escAttr(evScope(e))}">${escHtml(e.name)}${e.place ? ' · ' + escHtml(e.place) : ''}${closed ? ' (ปิดแล้ว)' : ''}</option>`;
                     })).join('');
                 sel.value = selectedEvent;
             }
@@ -2979,15 +2981,15 @@
             if (!events.length) { box.innerHTML = '<div class="text-slate-400 text-sm">ยังไม่มีเหตุการณ์ — เพิ่มด้านล่าง</div>'; return; }
             box.innerHTML = events.map(e => {
                 const closed = (e.status || 'เปิด') === 'ปิด';
-                const isActive = activeEvent === e.name;
+                const isActive = activeEvent === evScope(e);
                 return `<div class="flex flex-wrap items-center gap-2 border border-slate-100 rounded-lg px-3 py-2 ${closed ? 'bg-slate-50 opacity-70' : ''}">
                     <span class="font-medium text-slate-800">${escHtml(e.name)}</span>
                     ${e.place ? `<span class="text-xs text-slate-500">· ${escHtml(e.place)}</span>` : ''}
                     ${isActive ? '<span class="text-xs bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">เปิดรับข้อมูล</span>' : ''}
                     ${closed ? '<span class="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">ปิดแล้ว</span>' : ''}
                     <span class="flex-1"></span>
-                    ${isActive ? '' : `<button data-ev-act="active" data-ev="${escAttr(e.name)}" class="text-xs text-emerald-700 hover:text-emerald-900 border border-emerald-200 rounded px-2 py-1">ตั้งเป็นเหตุการณ์ที่เปิดรับข้อมูล</button>`}
-                    <button data-ev-act="toggle" data-ev="${escAttr(e.name)}" class="text-xs text-slate-600 hover:text-slate-900 border border-slate-200 rounded px-2 py-1">${closed ? 'เปิดใหม่' : 'ปิดเหตุการณ์'}</button>
+                    ${isActive ? '' : `<button data-ev-act="active" data-ev="${escAttr(evScope(e))}" class="text-xs text-emerald-700 hover:text-emerald-900 border border-emerald-200 rounded px-2 py-1">ตั้งเป็นเหตุการณ์ที่เปิดรับข้อมูล</button>`}
+                    <button data-ev-act="toggle" data-ev="${escAttr(evScope(e))}" class="text-xs text-slate-600 hover:text-slate-900 border border-slate-200 rounded px-2 py-1">${closed ? 'เปิดใหม่' : 'ปิดเหตุการณ์'}</button>
                 </div>`;
             }).join('');
         }
@@ -3004,18 +3006,19 @@
                 const nm = (document.getElementById('new-event-name').value || '').trim();
                 const pl = (document.getElementById('new-event-place').value || '').trim();
                 if (!nm) { showAlert('กรอกชื่อเหตุการณ์', 'กรุณาระบุชื่อเหตุการณ์ก่อนเพิ่ม'); return; }
-                if (events.some(e => e.name === nm)) { showAlert('ชื่อซ้ำ', 'มีเหตุการณ์ชื่อนี้อยู่แล้ว'); return; }
+                const scope = evScope({ name: nm, place: pl });
+                if (events.some(e => evScope(e) === scope)) { showAlert('ซ้ำ', 'มีเหตุการณ์ที่หน่วยงาน/สถานที่นี้อยู่แล้ว (ระบบแยกข้อมูลด้วยหน่วยงาน/สถานที่ — ตั้งให้ต่างกัน)'); return; }
                 events.push({ name: nm, place: pl, start: isoToday(), status: 'เปิด' });
                 document.getElementById('new-event-name').value = ''; document.getElementById('new-event-place').value = '';
                 commitEvents();
-                if (!activeEvent) setActiveEvent(nm); else renderEventControls();
+                if (!activeEvent) setActiveEvent(scope); else renderEventControls();
                 showModal('เพิ่มเหตุการณ์แล้ว', 'เพิ่ม "' + nm + '" เรียบร้อย' + (USE_SERVER ? ' (ซิงก์ทุกเครื่อง)' : ''), false);
             });
             const list = document.getElementById('event-manage-list');
             if (list) list.addEventListener('click', e => {
                 const btn = e.target.closest('[data-ev-act]'); if (!btn) return;
                 const name = btn.getAttribute('data-ev'); const act = btn.getAttribute('data-ev-act');
-                const ev = events.find(x => x.name === name); if (!ev) return;
+                const ev = events.find(x => evScope(x) === name); if (!ev) return;
                 if (act === 'active') { setActiveEvent(name); showModal('ตั้งแล้ว', 'ข้อมูลใหม่จะถูกแท็กเข้าเหตุการณ์ "' + name + '"', false); }
                 else if (act === 'toggle') {
                     const closing = (ev.status || 'เปิด') !== 'ปิด';

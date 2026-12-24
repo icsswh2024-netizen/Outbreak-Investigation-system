@@ -245,6 +245,36 @@ function writeEvents(events) {
   if (rows.length) sh.getRange(2, 1, rows.length, 4).setValues(rows);
 }
 
+// ★ ปลอดภัย: แท็กเฉพาะ "เรคคอร์ด" ที่ยังไม่มีเหตุการณ์ ให้เป็น place ที่ระบุ
+//   (ไม่แตะทะเบียนเจ้าหน้าที่ / ทะเบียนเหตุการณ์ / settings — จึงไม่ทำให้หน่วยอื่นเพี้ยน)
+//   ใช้สำหรับ "ข้อมูลเก่าห้องผ่าตัด" ที่ยังไม่มีแท็กเหตุการณ์ ให้โผล่เมื่อเลือกห้องผ่าตัด
+function backfillRecordsEvent(place) {
+  place = place || 'ห้องผ่าตัด';
+  var ui = null; try { ui = SpreadsheetApp.getUi(); } catch (e) {}
+  var sh = ss().getSheetByName(SHEET_DATA);
+  if (!sh) { if (ui) ui.alert('ไม่พบแท็บ "' + SHEET_DATA + '"'); return 0; }
+  var last = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (last < 2) { if (ui) ui.alert('ยังไม่มีข้อมูล'); return 0; }
+  var vals = sh.getRange(1, 1, last, lastCol).getValues();
+  var header = vals[0], jsonIdx = -1, evIdx = -1;
+  for (var i = 0; i < header.length; i++) {
+    var h = String(header[i] == null ? '' : header[i]).replace(/\s+/g, '');
+    if (h === '_JSON') jsonIdx = i;
+    if (String(header[i]).trim() === 'เหตุการณ์') evIdx = i;
+  }
+  if (jsonIdx < 0) { if (ui) ui.alert('ไม่พบคอลัมน์ _JSON'); return 0; }
+  var changed = 0;
+  for (var r = 1; r < vals.length; r++) {
+    var js = vals[r][jsonIdx]; if (!js) continue;
+    var o; try { o = JSON.parse(js); } catch (e2) { continue; }
+    if (!o.event) { o.event = place; vals[r][jsonIdx] = JSON.stringify(o); if (evIdx >= 0) vals[r][evIdx] = place; changed++; }
+  }
+  sh.getRange(1, 1, vals.length, lastCol).setValues(vals);
+  if (ui) ui.alert('แท็กข้อมูลเก่าที่ยังไม่มีเหตุการณ์ → "' + place + '" จำนวน ' + changed + ' รายการ\n\nรีเฟรชหน้าเว็บเพื่อดูผล (เลือกเหตุการณ์ที่มี place = "' + place + '")');
+  return changed;
+}
+function backfillRecordsEventOR() { backfillRecordsEvent('ห้องผ่าตัด'); }
+
 // Backfill: เติมแท็ก "เหตุการณ์" ให้เรคคอร์ดเก่าที่ยังไม่มี (ค่าเริ่มต้น "ห้องผ่าตัด")
 // รันครั้งเดียวจากเมนู/เอดิเตอร์ หลังอัปโค้ดใหม่ — ของเก่าจะเข้าเหตุการณ์ "ห้องผ่าตัด"
 function backfillEvent(name) {

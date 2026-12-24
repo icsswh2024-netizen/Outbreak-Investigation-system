@@ -74,8 +74,12 @@ function onOpen() {
     }
     im.addToUi();
   }
-  // เมนูเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) — Backfill ของเก่า
-  if (typeof backfillEvent === 'function') {
+  // เมนูเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย)
+  if (typeof backfillRecordsEvent === 'function') {
+    ui.createMenu('🗂️ เหตุการณ์')
+      .addItem('แท็กข้อมูลเก่าที่ยังไม่มีเหตุการณ์ → "ห้องผ่าตัด"', 'backfillRecordsEventOR')
+      .addToUi();
+  } else if (typeof backfillEvent === 'function') {
     ui.createMenu('🗂️ เหตุการณ์')
       .addItem('Backfill ข้อมูลเก่า → "ห้องผ่าตัด"', 'backfillEventOR')
       .addToUi();

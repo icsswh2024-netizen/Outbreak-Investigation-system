@@ -57,12 +57,21 @@ function onOpen() {
     labMenu.addSeparator().addItem('ซิงก์ผลตรวจเข้าระบบ (→ เว็บ/รายงาน)', 'syncLabResults');
     if (typeof syncIGRA === 'function') labMenu.addSeparator().addItem('ซิงก์ IGRA จากชีตภายนอก', 'syncIGRA');
     if (typeof installIGRAAutoSync === 'function') labMenu.addItem('เปิดซิงก์ IGRA อัตโนมัติ (ทุกวัน)', 'installIGRAAutoSync').addItem('ปิดซิงก์ IGRA อัตโนมัติ', 'removeIGRAAutoSync');
+    if (typeof syncCXR === 'function') labMenu.addSeparator().addItem('ซิงก์ Chest X-ray จากทะเบียน', 'syncCXR');
+    if (typeof installCXRAutoSync === 'function') labMenu.addItem('เปิดซิงก์ Chest X-ray อัตโนมัติ (ทุกวัน)', 'installCXRAutoSync').addItem('ปิดซิงก์ Chest X-ray อัตโนมัติ', 'removeCXRAutoSync');
     labMenu.addToUi();
   }
-  // เผื่อกรณีไม่มี LabDropdown.gs แต่มี MergeIGRA.gs
-  if ((typeof setupLabDropdowns !== 'function') && typeof syncIGRA === 'function') {
-    var im = ui.createMenu('🧪 ผลตรวจ').addItem('ซิงก์ IGRA จากชีตภายนอก', 'syncIGRA');
-    if (typeof installIGRAAutoSync === 'function') im.addItem('เปิดซิงก์ IGRA อัตโนมัติ (ทุกวัน)', 'installIGRAAutoSync').addItem('ปิดซิงก์ IGRA อัตโนมัติ', 'removeIGRAAutoSync');
+  // เผื่อกรณีไม่มี LabDropdown.gs แต่มี MergeIGRA.gs / MergeCXR.gs
+  if ((typeof setupLabDropdowns !== 'function') && (typeof syncIGRA === 'function' || typeof syncCXR === 'function')) {
+    var im = ui.createMenu('🧪 ผลตรวจ');
+    if (typeof syncIGRA === 'function') {
+      im.addItem('ซิงก์ IGRA จากชีตภายนอก', 'syncIGRA');
+      if (typeof installIGRAAutoSync === 'function') im.addItem('เปิดซิงก์ IGRA อัตโนมัติ (ทุกวัน)', 'installIGRAAutoSync').addItem('ปิดซิงก์ IGRA อัตโนมัติ', 'removeIGRAAutoSync');
+    }
+    if (typeof syncCXR === 'function') {
+      im.addSeparator().addItem('ซิงก์ Chest X-ray จากทะเบียน', 'syncCXR');
+      if (typeof installCXRAutoSync === 'function') im.addItem('เปิดซิงก์ Chest X-ray อัตโนมัติ (ทุกวัน)', 'installCXRAutoSync').addItem('ปิดซิงก์ Chest X-ray อัตโนมัติ', 'removeCXRAutoSync');
+    }
     im.addToUi();
   }
   // เมนูเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) — Backfill ของเก่า

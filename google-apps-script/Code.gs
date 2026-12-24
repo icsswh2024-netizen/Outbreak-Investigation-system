@@ -505,13 +505,16 @@ function readRoster() {
       (String(cFirst >= 0 ? row[cFirst] : '') + ' ' + String(cLast >= 0 ? row[cLast] : ''));
     name = name.replace(/\s+/g, ' ').trim();
     if (!name) continue;
+    var evUnit = cUnit >= 0 ? String(row[cUnit] || '').trim() : '';
+    var evCol = cEvent >= 0 ? String(row[cEvent] || '').trim() : '';
     out.push({
       prefix: cPre >= 0 ? String(row[cPre] || '').trim() : '',
       name: name,
       position: cPos >= 0 ? String(row[cPos] || '').trim() : '',
-      unit: cUnit >= 0 ? String(row[cUnit] || '').trim() : '',
+      unit: evUnit,
       status: cStatus >= 0 ? String(row[cStatus] || '').trim() : '',
-      event: cEvent >= 0 ? String(row[cEvent] || '').trim() : ''
+      // เหตุการณ์ของทะเบียน = คอลัมน์ "เหตุการณ์" ถ้ามี ไม่งั้นอิง "หน่วย" (แยกข้อมูลตามหน่วยอัตโนมัติ)
+      event: evCol || evUnit
     });
   }
   return out;

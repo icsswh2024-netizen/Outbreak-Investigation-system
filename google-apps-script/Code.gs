@@ -528,6 +528,8 @@ function readRoster() {
   var cUnit = find(['หน่วยงาน', 'หน่วย']);
   var cStatus = find(['status', 'สถานะ', 'สถานะการปฏิบัติงาน']);
   var cEvent = find(['เหตุการณ์', 'event']);   // ทะเบียนรายเหตุการณ์ (แยกตามหน่วย)
+  var cHn = find(['HN', 'เลขHN', 'หมายเลขHN']);
+  var cCxr = find(['ChestX-ray', 'Chestxray', 'CXR', 'เอกซเรย์ปอด', 'เอกซเรย์ทรวงอก']);
   var out = [];
   for (var r = 1; r < vals.length; r++) {
     var row = vals[r];
@@ -543,6 +545,8 @@ function readRoster() {
       position: cPos >= 0 ? String(row[cPos] || '').trim() : '',
       unit: evUnit,
       status: cStatus >= 0 ? String(row[cStatus] || '').trim() : '',
+      hn: cHn >= 0 ? String(row[cHn] || '').trim() : '',
+      cxr: cCxr >= 0 ? String(row[cCxr] || '').trim() : '',   // ผล Chest X-ray จากตรวจสุขภาพ (แสดงก่อนตอบได้)
       // เหตุการณ์ของทะเบียน = คอลัมน์ "เหตุการณ์" ถ้ามี ไม่งั้นอิง "หน่วย" (แยกข้อมูลตามหน่วยอัตโนมัติ)
       event: evCol || evUnit
     });

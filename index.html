@@ -2679,11 +2679,19 @@
             const nameChip = p => {
                 const nm = escHtml((p.prefix || '') + p.name);
                 const st = (p.status || '').trim();
-                return st ? `${nm} <span class="text-rose-600 font-medium">(${escHtml(st)})</span>` : nm;
+                const cxr = (p.cxr || '').trim();
+                const base = st ? `${nm} <span class="text-rose-600 font-medium">(${escHtml(st)})</span>` : nm;
+                const cxrBadge = cxr ? ` <span class="inline-block align-middle bg-cyan-50 text-cyan-700 border border-cyan-200 rounded px-1.5 py-0.5 text-xs" title="${escAttr(cxr)}"><b>CXR:</b> ${escHtml(cxr.length > 36 ? cxr.slice(0, 36) + '…' : cxr)}</span>` : '';
+                return base + cxrBadge;
             };
-            const remainHtml = Object.keys(remainByUnit).length
-                ? Object.keys(remainByUnit).sort().map(u => `<div class="mb-2"><div class="text-sm font-semibold text-slate-700">${escHtml(u)} (${remainByUnit[u].length})</div><div class="text-sm text-slate-500">${remainByUnit[u].map(nameChip).join(' · ')}</div></div>`).join('')
-                : '<div class="text-emerald-600 text-sm">ตอบครบทุกคนแล้ว 🎉</div>';
+            // ผล Chest X-ray จากตรวจสุขภาพที่แอดมินเก็บไว้ล่วงหน้า (แสดงได้แม้ยังไม่ตอบแบบสอบถาม)
+            const cxrCount = evRoster.filter(p => (p.cxr || '').trim()).length;
+            const cxrNote = cxrCount
+                ? `<div class="mb-3 text-sm bg-cyan-50 border border-cyan-200 rounded-lg px-3 py-2 text-cyan-800"><i data-feather="activity" class="w-4 h-4 inline mr-1"></i> มีผล Chest X-ray จากตรวจสุขภาพเก็บไว้แล้ว <b>${cxrCount}</b>/${total} ราย (แสดงต่อท้ายชื่อด้านล่าง · จะผูกเข้าเรคคอร์ดอัตโนมัติเมื่อผู้นั้นตอบแบบสอบถาม แล้วสั่งซิงก์ Chest X-ray)</div>`
+                : '';
+            const remainHtml = cxrNote + (Object.keys(remainByUnit).length
+                ? Object.keys(remainByUnit).sort().map(u => `<div class="mb-2"><div class="text-sm font-semibold text-slate-700">${escHtml(u)} (${remainByUnit[u].length})</div><div class="text-sm text-slate-500 leading-relaxed">${remainByUnit[u].map(nameChip).join(' · ')}</div></div>`).join('')
+                : '<div class="text-emerald-600 text-sm">ตอบครบทุกคนแล้ว 🎉</div>');
 
             // ---- ชั่วโมงการสัมผัสรายวัน (กราฟเส้น) ----
             const dateHours = {};
@@ -3000,6 +3008,8 @@
                 try { localStorage.setItem('oi-selected-event', selectedEvent); } catch (e) {}
                 clearChartFilter();  // ล้างตัวกรองกราฟ แล้ว render ใหม่ตามขอบเขตใหม่
                 renderAdminTable();
+                try { renderAnalytics(true); } catch (e) {}   // บังคับ re-render การ์ดอัตราการตอบ กันค่าค้าง
+                try { serverLoad(); } catch (e) {}            // ดึงทะเบียน/ข้อมูลสดจากเซิร์ฟเวอร์ (กัน roster ที่ cache ไว้ค้าง)
             });
             const addBtn = document.getElementById('btn-add-event');
             if (addBtn) addBtn.addEventListener('click', () => {

@@ -56,6 +56,18 @@
         .admin-act:hover { box-shadow: 0 12px 22px rgba(15,23,42,.12); transform: translateY(-2px); }
         .admin-act:active { transform: translateY(0); }
         .admin-act span { overflow-wrap: anywhere; }
+        /* การ์ดการตั้งค่า (หน้า "การจัดการ") — โทนน้ำเงินพรีเมียม */
+        .mg-card {
+            border-radius: 1rem; border: 1px solid #bfdbfe; border-left: 5px solid #2563eb;
+            background: linear-gradient(135deg, #eff6ff 0%, #ffffff 55%);
+            box-shadow: 0 8px 24px rgba(37,99,235,.10);
+        }
+        .mg-ico {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 2.25rem; height: 2.25rem; border-radius: .7rem;
+            background: linear-gradient(135deg, #2563eb, #1e40af); color: #fff;
+            margin-right: .6rem; flex: 0 0 auto; box-shadow: 0 3px 8px rgba(37,99,235,.35);
+        }
         /* ข้อความยาว/ตัวเลือกยาวไม่ดันจอ */
         label, span, p, h1, h2, h3 { overflow-wrap: break-word; word-break: break-word; }
         /* ช่องกรอกและดรอปดาวน์ไม่ล้นกรอบ */
@@ -270,20 +282,20 @@
                 </button>
             </div>
 
-            <!-- แถบเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย) — เด่น/ใหญ่ -->
-            <div class="rounded-2xl border-2 border-indigo-300 shadow-md p-5 flex flex-wrap items-center gap-x-5 gap-y-3 bg-gradient-to-r from-indigo-50 via-white to-white">
+            <!-- แถบเหตุการณ์สอบสวน (ตัวกรอง) — น้ำเงินพรีเมียมเต็มใบ -->
+            <div class="rounded-2xl shadow-[0_10px_30px_rgba(29,78,216,0.35)] p-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-white bg-gradient-to-br from-blue-700 via-blue-600 to-blue-800">
                 <div class="flex items-center gap-3 flex-wrap">
-                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-indigo-600 text-white shadow-sm flex-shrink-0"><i data-feather="layers" class="w-6 h-6"></i></span>
-                    <span class="font-bold text-slate-800 text-xl">เหตุการณ์สอบสวน</span>
-                    <select id="admin-event-select" class="text-lg font-semibold rounded-xl border-2 border-indigo-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer min-w-[280px] shadow-sm"></select>
+                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-white/20 ring-1 ring-white/30 text-white shadow-sm flex-shrink-0"><i data-feather="layers" class="w-6 h-6"></i></span>
+                    <span class="font-bold text-white text-xl drop-shadow-sm">เหตุการณ์สอบสวน</span>
+                    <select id="admin-event-select" class="text-lg font-semibold rounded-xl border-2 border-white/40 bg-white text-blue-900 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-white cursor-pointer min-w-[280px] shadow-md"></select>
                 </div>
                 <span id="active-event-badge" class="text-base"></span>
             </div>
 
             <div id="manage-panel" class="space-y-8" hidden>
             <!-- จัดการเหตุการณ์สอบสวน -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-                <h3 class="text-lg font-semibold text-slate-800 flex items-center"><i data-feather="layers" class="w-5 h-5 mr-2 text-indigo-500"></i> จัดการเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย)</h3>
+            <div class="mg-card p-5 space-y-3">
+                <h3 class="text-lg font-bold text-blue-800 flex items-center"><span class="mg-ico"><i data-feather="layers" class="w-5 h-5"></i></span> จัดการเหตุการณ์สอบสวน (แยกข้อมูลตามหน่วย)</h3>
                 <p class="text-sm text-slate-400">แต่ละเหตุการณ์คือการสอบสวน 1 ครั้ง (เช่น "ห้องผ่าตัด", "ICU ธ.ค.69") · ข้อมูลใหม่ที่ผู้ตอบส่งเข้ามาจะถูกแท็กเข้า "เหตุการณ์ที่เปิดรับข้อมูล"</p>
                 <div id="event-manage-list" class="space-y-2"></div>
                 <div class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-100">
@@ -293,8 +305,8 @@
                 </div>
             </div>
             <!-- ตั้งค่าการแสดงเมนู -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <h3 class="text-lg font-semibold text-slate-800 flex items-center mb-3"><i data-feather="eye-off" class="w-5 h-5 mr-2 text-purple-500"></i> จัดการเมนู (เลือกซ่อน/แสดง)</h3>
+            <div class="mg-card p-5">
+                <h3 class="text-lg font-bold text-blue-800 flex items-center mb-3"><span class="mg-ico"><i data-feather="eye-off" class="w-5 h-5"></i></span> จัดการเมนู (เลือกซ่อน/แสดง)</h3>
                 <div id="nav-toggle-list" class="flex flex-wrap gap-x-6 gap-y-2"></div>
                 <div class="flex items-center gap-3 mt-4">
                     <button id="btn-save-nav" class="bg-gradient-to-r from-purple-500 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-700 text-white px-5 py-2 rounded-lg text-base font-semibold flex items-center transition-all shadow-[0_4px_15px_rgba(168,85,247,0.3)]">
@@ -306,9 +318,9 @@
             </div>
 
             <!-- จัดการนิยาม / เกณฑ์ความเสี่ยง (Closed Contact TB) -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="mg-card p-5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h3 class="text-lg font-semibold text-slate-800 flex items-center"><i data-feather="book-open" class="w-5 h-5 mr-2 text-rose-500"></i> จัดการนิยาม / เกณฑ์ความเสี่ยง (Closed Contact TB)</h3>
+                    <h3 class="text-lg font-bold text-blue-800 flex items-center"><span class="mg-ico"><i data-feather="book-open" class="w-5 h-5"></i></span> จัดการนิยาม / เกณฑ์ความเสี่ยง (Closed Contact TB)</h3>
                     <label class="flex items-center gap-2 cursor-pointer text-base text-slate-600"><input type="checkbox" id="tb-show" class="w-5 h-5 text-rose-600"> แสดงกล่องสรุปความเสี่ยงในฟอร์ม</label>
                 </div>
                 <div class="space-y-1">
@@ -333,8 +345,8 @@
             </div>
 
             <!-- โลโก้หัวรายงาน (จากแท็บ logo-name) — ผู้ลงนาม/ข้อความรายงานย้ายไปปุ่ม Comment ในหน้ารายงาน -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-                <h3 class="text-lg font-semibold text-slate-800 flex items-center"><i data-feather="award" class="w-5 h-5 mr-2 text-indigo-500"></i> โลโก้หัวรายงาน (จากแท็บ "logo-name")</h3>
+            <div class="mg-card p-5 space-y-4">
+                <h3 class="text-lg font-bold text-blue-800 flex items-center"><span class="mg-ico"><i data-feather="award" class="w-5 h-5"></i></span> โลโก้หัวรายงาน (จากแท็บ "logo-name")</h3>
                 <div>
                     <label class="text-base font-medium text-slate-700">เลือกโลโก้/ชื่อหน่วยงานที่จะแสดงบนหัวรายงาน</label>
                     <div id="rep-logo-list" class="flex flex-wrap gap-x-6 gap-y-2 mt-2 text-base"></div>
@@ -2943,8 +2955,8 @@
             const badge = document.getElementById('active-event-badge');
             if (badge) {
                 badge.innerHTML = activeEvent
-                    ? `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-full px-3 py-1 font-medium"><i data-feather="radio" class="w-4 h-4"></i> ข้อมูลใหม่เข้าเหตุการณ์: ${escHtml(activeEvent)}</span>`
-                    : `<span class="text-amber-600 text-sm"><i data-feather="alert-triangle" class="w-4 h-4 inline"></i> ยังไม่ได้ตั้งเหตุการณ์ที่เปิดรับข้อมูล — ตั้งได้ที่ "การจัดการ → จัดการเหตุการณ์"</span>`;
+                    ? `<span class="inline-flex items-center gap-1 bg-white/90 text-blue-800 border border-white/60 rounded-full px-3 py-1 font-semibold shadow-sm"><i data-feather="radio" class="w-4 h-4"></i> ข้อมูลใหม่เข้าเหตุการณ์: ${escHtml(activeEvent)}</span>`
+                    : `<span class="inline-flex items-center gap-1 bg-amber-300/90 text-amber-900 rounded-full px-3 py-1 text-sm font-medium"><i data-feather="alert-triangle" class="w-4 h-4"></i> ยังไม่ได้ตั้งเหตุการณ์ที่เปิดรับข้อมูล — ตั้งที่ "การจัดการ → จัดการเหตุการณ์"</span>`;
             }
             renderEventManageList();
             try { feather.replace(); } catch (e) {}

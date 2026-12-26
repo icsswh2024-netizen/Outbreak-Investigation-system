@@ -269,7 +269,7 @@
             </div>
 
             <!-- แถบปุ่มหลัก (พรีเมียม ขนาดเท่ากัน) — การจัดการอยู่บนสุด -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <button id="btn-manage-toggle" class="admin-act group border-2 border-slate-300 text-slate-700 hover:border-slate-500">
                     <i data-feather="settings" class="w-6 h-6 text-slate-500 group-hover:text-slate-700"></i>
                     <span class="flex items-center gap-1">การจัดการ <i data-feather="chevron-down" id="manage-caret" class="w-4 h-4 transition-transform"></i></span>
@@ -279,6 +279,9 @@
                 </button>
                 <button id="btn-report" class="admin-act group border-2 border-emerald-200 text-emerald-700 hover:border-emerald-400">
                     <i data-feather="file-text" class="w-6 h-6"></i><span>รายงานสรุป A4</span>
+                </button>
+                <button id="btn-person-report" class="admin-act group border-2 border-indigo-200 text-indigo-700 hover:border-indigo-400">
+                    <i data-feather="user-check" class="w-6 h-6"></i><span>รายงานรายบุคคล</span>
                 </button>
                 <button id="btn-export-csv" class="admin-act group border-2 border-sky-200 text-sky-700 hover:border-sky-400">
                     <i data-feather="download-cloud" class="w-6 h-6"></i><span>ส่งออก CSV</span>
@@ -645,6 +648,28 @@
             </div>
             <div class="flex-1 overflow-auto p-6 flex flex-col items-center gap-6" id="report-scroll" style="background:radial-gradient(circle at 50% 0,#e2e8f0,#cbd5e1)">
                 <div id="report-pages"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- โมดัลรายงานรายบุคคล (A4 แนวตั้ง · คมชัด 2K) -->
+    <div id="person-report-modal" class="fixed inset-0 z-50 hidden items-stretch justify-center bg-slate-900/50 backdrop-blur-sm fade-in">
+        <div class="bg-slate-100 w-full h-full flex flex-col overflow-hidden">
+            <div class="px-5 py-3 border-b border-slate-300 flex flex-wrap justify-between items-center gap-3 bg-white shadow-sm no-print">
+                <h3 class="text-xl font-bold text-slate-800 flex items-center"><i data-feather="user-check" class="w-5 h-5 mr-2 text-indigo-600"></i> รายงานรายบุคคล (A4 คมชัด 2K)</h3>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
+                        <button id="pr-type-contact" class="pr-type-btn px-4 py-1.5 rounded-md text-base font-semibold transition-all">ผู้สัมผัส</button>
+                        <button id="pr-type-patient" class="pr-type-btn px-4 py-1.5 rounded-md text-base font-semibold transition-all">ผู้ป่วย</button>
+                    </div>
+                    <select id="pr-person-select" class="text-base font-medium rounded-lg border border-slate-300 bg-white text-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer min-w-[260px] max-w-[360px]"></select>
+                    <button id="btn-person-pdf" class="bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white px-5 py-2 rounded-lg text-base font-semibold flex items-center transition-all shadow-sm" title="ดาวน์โหลด PDF คมชัด 2K"><i data-feather="download" class="w-4 h-4 mr-2"></i> บันทึก PDF</button>
+                    <button id="btn-person-print" class="bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 px-5 py-2 rounded-lg text-base font-semibold flex items-center transition-all shadow-sm" title="พิมพ์ / PDF ข้อความคัดลอกได้"><i data-feather="printer" class="w-4 h-4 mr-2"></i> พิมพ์</button>
+                    <button onclick="closePersonReport()" class="text-slate-400 hover:text-slate-700"><i data-feather="x" class="w-6 h-6"></i></button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-auto p-6 flex flex-col items-center gap-6" style="background:radial-gradient(circle at 50% 0,#e2e8f0,#cbd5e1)">
+                <div id="person-report-pages"></div>
             </div>
         </div>
     </div>
@@ -4289,6 +4314,190 @@
                 showAlert('บันทึก PDF ไม่สำเร็จ', 'เกิดข้อผิดพลาดระหว่างสร้างไฟล์ ลองใหม่อีกครั้ง หรือใช้ปุ่ม "พิมพ์" แล้วเลือก Save as PDF');
             } finally { btn.disabled = false; btn.innerHTML = prev; feather.replace(); }
         }
+
+        /* ===== รายงานรายบุคคล (A4 แนวตั้ง · คมชัด 2K) ===== */
+        const PERSON_REPORT_CSS = `
+        #person-report-pages .pr-page{width:794px;min-height:1123px;background:#fff;padding:40px 48px 56px;box-shadow:0 8px 30px rgba(0,0,0,.15);font-family:'Sarabun',sans-serif;color:#0f172a;box-sizing:border-box;margin:0 auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .pr-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid #4f46e5;padding-bottom:12px}
+        .pr-head img{height:54px;width:auto}
+        .pr-hosp{font-size:20px;font-weight:700;line-height:1.2}
+        .pr-sub{font-size:14px;color:#475569}
+        .pr-title{font-size:22px;font-weight:700;text-align:center;margin:18px 0 4px;color:#312e81}
+        .pr-meta{text-align:center;font-size:14px;color:#475569;margin-bottom:16px}
+        .pr-id{width:100%;border-collapse:collapse;margin-bottom:6px}
+        .pr-id td{border:1px solid #c7d2fe;padding:7px 10px;font-size:15px;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+        .pr-id td.k{background:#eef2ff;font-weight:600;width:26%;color:#3730a3}
+        .pr-h{font-size:16px;font-weight:700;color:#3730a3;background:#eef2ff;border-left:4px solid #4f46e5;padding:6px 10px;margin:18px 0 8px}
+        .pr-tbl{width:100%;border-collapse:collapse}
+        .pr-tbl td{border:1px solid #e2e8f0;padding:7px 10px;font-size:14px;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+        .pr-tbl td.k{background:#f8fafc;font-weight:600;width:34%;color:#334155}
+        .pr-risk{font-size:16px;font-weight:700;padding:10px 14px;border-radius:10px;margin-bottom:6px}
+        .pr-risk.hi{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
+        .pr-risk.gen{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+        .pr-risk.none{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+        .pr-sign{display:flex;justify-content:space-around;margin-top:52px;gap:20px}
+        .pr-sign .col{text-align:center;font-size:14px;color:#334155;flex:1}
+        .pr-sign .ln{border-top:1px dotted #94a3b8;margin:38px 12px 6px}
+        @media print{#person-report-pages .pr-page{box-shadow:none;margin:0}}
+        .pr-type-btn{color:#64748b}
+        .pr-type-btn.active{background:#4f46e5;color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.3)}
+        `;
+        (function injectPersonReportCss(){ const s=document.createElement('style'); s.textContent=PERSON_REPORT_CSS; document.head.appendChild(s); })();
+
+        let prType = 'contact';   // 'contact' = เจ้าหน้าที่/ผู้สัมผัส , 'patient' = ผู้ป่วย
+        function prPeople() {
+            return records.filter(r => (prType === 'patient' ? r.type === 'patient' : r.type !== 'patient') && inSelectedEvent(r));
+        }
+        function prSetType(t, rerender) {
+            prType = (t === 'patient') ? 'patient' : 'contact';
+            const bc = document.getElementById('pr-type-contact'), bp = document.getElementById('pr-type-patient');
+            if (bc) bc.classList.toggle('active', prType === 'contact');
+            if (bp) bp.classList.toggle('active', prType === 'patient');
+            prPopulate();
+            if (rerender !== false) prRender();
+        }
+        function prPopulate() {
+            const sel = document.getElementById('pr-person-select'); if (!sel) return;
+            const people = prPeople().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'th'));
+            if (!people.length) { sel.innerHTML = '<option value="">— ไม่มีข้อมูลในเหตุการณ์นี้ —</option>'; return; }
+            sel.innerHTML = people.map(r => {
+                const u = unitOfRec(r);
+                const txt = (r.name || '-') + (r.hn ? ' · HN ' + r.hn : '') + (u ? ' · ' + u : '');
+                return `<option value="${escAttr(String(r.id))}">${escHtml(txt)}</option>`;
+            }).join('');
+        }
+        function prFieldRows(rec) {
+            const ans = rec.answers || {};
+            return Object.keys(ans).map(k => {
+                if (k === 'name' || k === 'hn') return '';   // อยู่ในหัวข้อมูลบุคคลแล้ว
+                let v = ans[k];
+                if (isPatternObj(v)) v = fmtPatterns(v);
+                else if (isEventArray(v)) v = fmtEvents(v).split(' | ').join('<br>');
+                else if (Array.isArray(v)) v = v.length ? escHtml(v.join(', ')) : '-';
+                else v = escHtml(String(v == null ? '' : v)).replace(/\n/g, '<br>');
+                if (v === '' || v == null) v = '-';
+                return `<tr><td class="k">${escHtml(labelFor(rec.type, k))}</td><td>${v}</td></tr>`;
+            }).join('');
+        }
+        function buildPersonReport(rec) {
+            if (!rec) return '<section class="pr-page pdf-page"><div style="text-align:center;color:#94a3b8;padding-top:120px;font-size:18px">— ไม่มีข้อมูลให้แสดง —</div></section>';
+            const ans = rec.answers || {};
+            const typeLabel = rec.type === 'patient' ? 'ผู้ป่วย' : 'ผู้สัมผัส (เจ้าหน้าที่)';
+            const ev = (selectedEvent && selectedEvent !== EVENT_ALL) ? selectedEvent : (rec.event || '—');
+            const logo = 'assets/logo-sswh.png';
+            const idRow = (l, v) => `<tr><td class="k">${l}</td><td>${escHtml(String(v == null || v === '' ? '-' : v))}</td></tr>`;
+            const unit = unitOfRec(rec) || '-';
+            const gender = ans.gender || '-';
+            const age = (ans.age !== undefined && String(ans.age).trim() !== '') ? ans.age : '-';
+            // ผลประเมินความเสี่ยง (เฉพาะผู้สัมผัส)
+            let riskHtml = '';
+            if (rec.type !== 'patient') {
+                const ri = computeRecordRisk(rec);
+                if (!ri.hasData) riskHtml = `<div class="pr-risk none">ยังไม่มีข้อมูลการสัมผัสเพียงพอสำหรับประเมินความเสี่ยง</div>`;
+                else if (ri.isClose) riskHtml = `<div class="pr-risk hi">⚠ เสี่ยงสูง — ผู้สัมผัสใกล้ชิด (Close Contact TB)${ri.hours ? ' · สัมผัสรวม ~' + ri.hours + ' ชม.' : ''}</div>`;
+                else riskHtml = `<div class="pr-risk gen">เสี่ยงทั่วไป${ri.hours ? ' · สัมผัสรวม ~' + ri.hours + ' ชม.' : ''}</div>`;
+            }
+            const labRows = LAB_TESTS.map(t => `<tr><td class="k">${escHtml(t.label)}</td><td>${labCellHtml(rec, t.key)}</td></tr>`).join('');
+            const signers = (getRepMeta().signers || []).filter(s => String(s || '').trim());
+            const signHtml = signers.length
+                ? `<div class="pr-sign">${signers.map(s => `<div class="col"><div class="ln"></div>(${escHtml(s)})</div>`).join('')}</div>`
+                : `<div class="pr-sign"><div class="col"><div class="ln"></div>ผู้รายงาน</div><div class="col"><div class="ln"></div>ผู้ตรวจสอบ</div></div>`;
+            return `<section class="pr-page pdf-page">
+                <div class="pr-head"><img src="${logo}" onerror="this.style.display='none'"><div><div class="pr-hosp">โรงพยาบาลศรีสังวรสุโขทัย</div><div class="pr-sub">งานป้องกันและควบคุมการติดเชื้อ (IPC/ICN)</div></div></div>
+                <div class="pr-title">รายงานการสอบสวน${typeLabel} วัณโรค (รายบุคคล)</div>
+                <div class="pr-meta">เหตุการณ์: ${escHtml(ev)} &nbsp;•&nbsp; วันที่ออกรายงาน: ${fmtThaiDate(isoToday())}</div>
+                <div class="pr-h">ข้อมูลบุคคล</div>
+                <table class="pr-id"><tbody>
+                    ${idRow('ชื่อ-สกุล', rec.name)}
+                    ${idRow('HN', rec.hn)}
+                    ${idRow('ประเภท', typeLabel)}
+                    ${idRow('หน่วยงาน/หอผู้ป่วย', unit)}
+                    ${idRow('กลุ่ม/ตำแหน่ง', rec.group)}
+                    ${idRow('เพศ', gender)}${idRow('อายุ', age)}
+                    ${idRow('วันที่บันทึก', rec.date)}
+                </tbody></table>
+                ${riskHtml ? `<div class="pr-h">ผลการประเมินความเสี่ยง</div>${riskHtml}` : ''}
+                <div class="pr-h">รายละเอียดจากแบบสอบถาม</div>
+                <table class="pr-tbl"><tbody>${prFieldRows(rec) || '<tr><td colspan="2" style="text-align:center;color:#94a3b8">— ยังไม่มีคำตอบ —</td></tr>'}</tbody></table>
+                <div class="pr-h">ผลตรวจทางห้องปฏิบัติการ</div>
+                <table class="pr-tbl"><tbody>${labRows}</tbody></table>
+                ${signHtml}
+            </section>`;
+        }
+        function prRender() {
+            const box = document.getElementById('person-report-pages'); if (!box) return;
+            const sel = document.getElementById('pr-person-select');
+            const id = sel ? sel.value : '';
+            const rec = records.find(r => String(r.id) === String(id));
+            box.innerHTML = buildPersonReport(rec);
+            feather.replace();
+        }
+        function openPersonReport() {
+            prSetType(prType, false);   // ตั้งปุ่ม + เติมรายชื่อ
+            prRender();
+            const m = document.getElementById('person-report-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            feather.replace();
+        }
+        function closePersonReport() {
+            const m = document.getElementById('person-report-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        async function downloadPersonReportPdf() {
+            const box = document.getElementById('person-report-pages');
+            const pages = box.querySelectorAll('.pdf-page');
+            const H2C = window.html2canvas, JsPDF = window.jspdf && window.jspdf.jsPDF;
+            const btn = document.getElementById('btn-person-pdf');
+            const sel = document.getElementById('pr-person-select');
+            if (!sel || !sel.value) { showAlert('ยังไม่ได้เลือกคน', 'กรุณาเลือกผู้สัมผัส/ผู้ป่วยก่อนสร้างรายงาน'); return; }
+            if (!H2C || !JsPDF || !pages.length) { showAlert('บันทึก PDF ไม่ได้', 'ไลบรารีสร้าง PDF ยังโหลดไม่เสร็จ ลองรีเฟรชหน้าใหม่'); return; }
+            const prev = btn.innerHTML; btn.disabled = true; btn.innerHTML = 'กำลังสร้าง PDF…';
+            try { await Promise.all(Array.from(box.querySelectorAll('img')).map(im => im.complete ? Promise.resolve() : new Promise(res => { im.addEventListener('load', res); im.addEventListener('error', res); setTimeout(res, 4000); }))); } catch (e) {}
+            try {
+                const pdf = new JsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+                const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+                const scale = Math.max(2, 2048 / 794);   // คมชัดระดับ ~2K
+                for (let i = 0; i < pages.length; i++) {
+                    const canvas = await H2C(pages[i], { scale: scale, backgroundColor: '#ffffff', useCORS: true, allowTaint: true, imageTimeout: 5000, windowWidth: 794 });
+                    const img = canvas.toDataURL('image/jpeg', 0.95);
+                    const w = pw, h = canvas.height * pw / canvas.width;
+                    if (i > 0) pdf.addPage('a4', 'portrait');
+                    pdf.addImage(img, 'JPEG', 0, 0, w, Math.min(h, ph));
+                }
+                const rec = records.find(r => String(r.id) === String(sel.value)) || {};
+                const safe = String(rec.name || 'report').replace(/[\\/:*?"<>|]/g, '').trim() || 'report';
+                pdf.save(`รายงานรายบุคคล-${safe}-${isoToday()}.pdf`);
+            } catch (e) {
+                showAlert('บันทึก PDF ไม่สำเร็จ', 'เกิดข้อผิดพลาดระหว่างสร้างไฟล์ ลองใหม่ หรือใช้ปุ่ม "พิมพ์" แล้วเลือก Save as PDF');
+            } finally { btn.disabled = false; btn.innerHTML = prev; feather.replace(); }
+        }
+        function printPersonReport() {
+            const sel = document.getElementById('pr-person-select');
+            if (!sel || !sel.value) { showAlert('ยังไม่ได้เลือกคน', 'กรุณาเลือกผู้สัมผัส/ผู้ป่วยก่อน'); return; }
+            const rec = records.find(r => String(r.id) === String(sel.value));
+            const html = `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+                <title>รายงานรายบุคคล</title>
+                <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+                <style>${PERSON_REPORT_CSS}
+                @page { size: A4 portrait; margin: 0; }
+                body { margin:0; background:#fff; }
+                #person-report-pages .pr-page{box-shadow:none;margin:0}
+                </style></head><body><div id="person-report-pages">${buildPersonReport(rec)}</div></body></html>`;
+            const ifr = document.createElement('iframe');
+            ifr.style.position = 'fixed'; ifr.style.right = '0'; ifr.style.bottom = '0'; ifr.style.width = '0'; ifr.style.height = '0'; ifr.style.border = '0';
+            document.body.appendChild(ifr);
+            const d = ifr.contentDocument || ifr.contentWindow.document;
+            d.open(); d.write(html); d.close();
+            setTimeout(() => { try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch (e) {} setTimeout(() => ifr.remove(), 1000); }, 600);
+        }
+        (function () {
+            const b = document.getElementById('btn-person-report'); if (b) b.addEventListener('click', openPersonReport);
+            const bc = document.getElementById('pr-type-contact'); if (bc) bc.addEventListener('click', () => prSetType('contact'));
+            const bp = document.getElementById('pr-type-patient'); if (bp) bp.addEventListener('click', () => prSetType('patient'));
+            const ps = document.getElementById('pr-person-select'); if (ps) ps.addEventListener('change', prRender);
+            const bpdf = document.getElementById('btn-person-pdf'); if (bpdf) bpdf.addEventListener('click', downloadPersonReportPdf);
+            const bpr = document.getElementById('btn-person-print'); if (bpr) bpr.addEventListener('click', printPersonReport);
+        })();
 
         // ปุ่ม "การจัดการ" — ยุบ/ขยายกล่องจัดการเมนู + จัดการนิยาม
         (function () {
